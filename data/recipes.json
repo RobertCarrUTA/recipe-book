@@ -303,7 +303,7 @@
       "Add the ground beef and break it into crumbles with a spoon. Reduce heat to medium.",
       "Add all of the spices and sauté for 1-2 minutes until fragrant.",
       "Add the bell pepper and onion. Sauté for 4-5 minutes.",
-      "Add the crushed tomatoes, diced tomatoes, chipotles, adobo sauce, Worcestershire, kidney beans, and pinto beans. Add about 1/2 cup water to the empty crushed tomato can, swirl, and add to the pot. Bring to a light boil.",
+      "Add the crushed tomatoes, diced tomatoes, chipotles, adobo sauce, Worcestershire, honey, kidney beans, and pinto beans. Add about 1/2 cup water to the empty crushed tomato can, swirl, and add to the pot. Bring to a light boil.",
       "Reduce heat to medium-low and simmer covered for at least 60 minutes, stirring occasionally and adjusting heat as needed.",
       "Remove the lid. If needed, simmer uncovered until the chili reaches desired thickness."
     ],
@@ -3669,7 +3669,7 @@
       "status": "not-tried"
     },
     "title": "Instant Pot Sweet Potatoes",
-    "totalTime": "40 minutes"
+    "totalTime": "50 minutes"
   },
   {
     "additionalTime": null,
@@ -5041,7 +5041,7 @@
       "status": "tried"
     },
     "title": "Crispy and Chewy Chocolate Chip Cookies",
-    "totalTime": "27 minutes"
+    "totalTime": "47 minutes"
   },
   {
     "additionalTime": "2 hours",
@@ -5167,7 +5167,7 @@
       "status": "not-tried"
     },
     "title": "Best-Ever Chocolate Chip Cookies",
-    "totalTime": "2 hours 45 minutes"
+    "totalTime": "2 hours 55 minutes"
   },
   {
     "author": "Kiley Heard",
@@ -5200,7 +5200,7 @@
       },
       {
         "item": "brown sugar",
-        "quantity": 1,
+        "quantity": 1.5,
         "unit": "cup"
       },
       {
@@ -5268,11 +5268,6 @@
         "unit": "cup"
       },
       {
-        "item": "granulated sugar",
-        "quantity": 0.5,
-        "unit": "cup"
-      },
-      {
         "item": "honey",
         "quantity": 0.5,
         "unit": "cup"
@@ -5313,7 +5308,7 @@
       "1 teaspoon cinnamon",
       "Large pinch of salt",
       "1/2 cup salted butter (for syrup)",
-      "1/2 cup granulated sugar (for syrup)",
+      "1/2 cup brown sugar (for syrup)",
       "1/2 cup honey (for syrup)",
       "1/2 cup buttermilk",
       "Large pinch of salt (for syrup)",
@@ -5325,6 +5320,7 @@
       "If your croissants weren't dried out overnight, start by lightly toasting them in the oven. Spread the croissant cubes on a baking sheet lined with parchment paper. Bake at 350F for 7-10 minutes, until LIGHTLY toasted; you want to be careful to not bake the croissant, you just want a light toast on the outside! Remove from the oven and set aside to use later.",
       "In a medium bowl, combine the brown sugar, honey, melted butter, cinnamon, vanilla, salt, and chopped nuts. Mix until well combined. Then, spread a little over half of the mixture into the bottom of the prepared pan in an even layer (reserve the remaining baklava mixture of layering and filling the bread pudding later). Set aside.",
       "Place 1/3 of the croissant cubes into the bottom of the prepared pan, on top of the baklava mixture layer. Press down to compress. Evenly distribute about 1/2 of the remaining baklava mixture all over the top of the croissant cubes. Place another 1/3 of the croissant cubes on top, press down, and evenly distribute the last remaining baklava mixture on top. Finish by topping with the last 1/3 of croissant cubes and pressing down to compress. You should have done 3 layers of the croissant cubes and 2 layers of baklava filling (not counting the layer at the bottom).",
+      "Make the vanilla bean custard. In a large bowl, whisk together the milk, heavy cream, eggs, granulated sugar, melted butter, vanilla, cinnamon, and salt until smooth and no ribbons of egg remain.",
       "Pour the vanilla bean custard all over the bread, making sure all of the pieces are well-soaked. With the back of a wooden spoon, gently press down on the bread to make sure there are no dry parts.",
       "Cover the pan with foil and let rest in the refrigerator for at least 30 minutes. *At this point, you can place into the refrigerator covered overnight, or bake right away.*",
       "Preheat the oven to 350°F.",
@@ -5524,7 +5520,7 @@
       "Large pinch of salt (optional salted caramel)"
     ],
     "instructions": [
-      "Preheat the oven to 350F. Preheat the oven to 350F. Grease a 9” cake or springform pan with butter, then line the bottom with a parchment paper circle. Set aside.",
+      "Preheat the oven to 350F. Grease a 9” cake or springform pan with butter, then line the bottom with a parchment paper circle. Set aside.",
       "Add the butter to a saucepan over medium-high heat. Allow to melt and brown, while stirring continuously (~5-8 minutes). As the butter continues to cook, you'll notice that it starts to foam up across the surface (after about 2 minutes). Stir frequently to prevent the milk solids from burning. Continue cooking, stirring with a spatula, until the milk solids begin to brown (the brown specks at the bottom of the pan) and the color starts to deepen. Once the brown butter reaches a deep golden amber color and smells nutty, remove from the heat and immediately pour into a large bowl. Set aside to cool slightly (about 15-20 minutes).",
       "Prepare the blueberries. In a medium bowl, mix together the blueberries, lemon juice, flour, and sugar until the blueberries are coated in the flour and sugar. Set aside.",
       "Prepare the crumb topping. In a medium bowl, combine the flour, brown sugar, cinnamon, salt, and butter. Use a fork, your hands, or handheld electric mixer to mix until combined and the mixture is crumbly. Set aside until ready to use.",
@@ -5709,7 +5705,7 @@
       "For each pancake, sprinkle about 1-2 tbsp of the cinnamon streusel directly onto the pan. Use a medium cookie scoop or 1/4 cup measuring cup to pour some of the banana pancake batter on top of the streusel. Sprinkle another 1 tbsp of streusel on top of the batter, followed by another small scoop of pancake batter, and finish with a sprinkle of streusel on top (refer to video if needed). I want to emphasize here that there is no ‘perfect' way to do this! You can go about it however you'd like - this is just the way I did it, but feel free to cook them with the streusel in whatever fashion is easiest and the most fun for you! I personally just like to make sure that there is some streusel on both sides of the pancake so it gets nice and caramelized on the outside, and then some streusel on the inside as well.",
       "Cook until little bubbles form on the surface, and then gently flip to cook the other side until golden brown (~2-4 minutes on each side). Once the pancake is flipped, I like to add a little sprinkle of streusel on top of the cooked side so it melts into the pancake as it finishes cooking. You can adjust the heat on your stovetop as needed throughout the cooking process if the pancakes seem like they're browning too quickly.",
       "Transfer the cooked pancakes onto a baking sheet and keep warm in the oven at 200F while you make the rest of the pancakes.",
-      "Once you are ready to serve, prepare the warm vanilla bourbon maple syrup. In a in a small pot or pan over low heat for 5 mins, add the maple syrup, bourbon, and vanilla. Stir and heat for just a few minutes, until warm.",
+      "Once you are ready to serve, prepare the warm vanilla bourbon maple syrup. In a small pot or pan over low heat for 5 mins, add the maple syrup, bourbon, and vanilla. Stir and heat for just a few minutes, until warm.",
       "Plate and serve the pancakes warm with a pat of butter, a drizzle of the warm vanilla bourbon maple syrup, and a hot cup of coffee."
     ],
     "link": "https://www.wellmadebykiley.com/blog/banana-coffee-cake-pancakes-with-warm-vanilla-bourbon-maple-syrup#recipe",
@@ -6219,7 +6215,7 @@
       "Once the dough is almost finished rising, cut out 12 squares of parchment paper and spread them across 2-3 baking sheets. Lightly dust each square of parchment paper with flour. These will be used for the honey buns to sit on once shaped and make it easier to transfer the buns to the oil once ready to fry.",
       "Once the dough is done rising and is doubled, punch it down and turn it onto a floured surface. Roll the dough out to a 15x24” rectangle.",
       "Disperse the honey butter filling all over the surface of the dough, and spread/smooth it out evenly, leaving a very small border around the edges. Then, sprinkle the cinnamon brown sugar filling all over the surface, on top of the honey butter. Use your hands to slightly press the cinnamon brown sugar filling into the honey butter.",
-      "On the long end, use a sharp knife or pizza butter to cut the dough into 12 equal strips, each strip should be 2” in width and 15” long.",
+      "On the long end, use a sharp knife or pizza cutter to cut the dough into 12 equal strips, each strip should be 2” in width and 15” long.",
       "Then starting on the short end for each strip, tightly roll them up into a coiled roll, and tuck the last 1” of the strip under the bottom side of the roll, pinching to seal. PLEASE make sure to roll tightly and pinch very well and tightly, this will ensure that the honey buns will not unravel when frying.",
       "Place the buns onto the prepared parchment paper squares on the baking sheets. Then, use a piece of parchment paper to place on top of each bun and press down to slightly flatten.",
       "Loosely cover the buns with a kitchen towel and allow to proof for 30-45 minutes in a warm environment, until puffy but not doubled in size.",
@@ -6519,7 +6515,7 @@
       "Remove from the heat and scrape the dough into a large bowl or the bowl of a stand mixer. Allow to cool for at least 10-15 minutes (it needs to be cooled enough so when you add the eggs, the dough won't cook them).",
       "While cooling, prepare the cinnamon sugar mixture by mixing together the sugar, cinnamon, and crushed freeze-dried strawberries (if using) in a small bowl. Set aside.",
       "Using an electric hand mixer (or mix by hand with a spatula) or a stand mixer with the paddle attachment, beat the eggs into the dough until completely incorporated. The dough should become smooth, glossy, and sticky.",
-      "Transfer the dough to a piping bag fitted with",
+      "Transfer the dough to a piping bag fitted with a large star tip.",
       "Fill a large, heavy-bottomed pot or Dutch oven with oil, filling ~2” in the pan. Heat on medium-high until it reaches 360F-375F.",
       "Line a wire cooling rack with a thick layer of paper towels.",
       "While the oil is heating, cut out small squares of parchment paper (about 3x3”). These will be used for the churros to be piped on and make it easier to transfer them to the oil once ready to fry.",
@@ -6798,7 +6794,7 @@
     "ingredients": [
       "2 1/2 cups (350g) graham cracker crumbs",
       "1/2 cup (113g) salted butter, melted",
-      "24oz (3 blocks; 750g) cream cheese, softened",
+      "24oz (3 blocks; 680g) cream cheese, softened",
       "1 cup (200g) granulated sugar",
       "3 eggs, at room temperature",
       "3/4 cup (180g) Greek yogurt or sour cream, at room temperature",
@@ -6806,7 +6802,7 @@
       "2 tsp (8g) Amoretti's Vanilla Bean Paste",
       "Large pinch of salt",
       "6oz white chocolate, chopped",
-      "6oz (190g) cream cheese, softened",
+      "6oz (170g) cream cheese, softened",
       "1/4 cup (50g) granulated sugar",
       "2 tsp (8g) Amoretti's Vanilla Bean Paste",
       "1 cup (240ml) heavy whipping cream, cold",
@@ -6828,7 +6824,7 @@
       "Once done, turn the oven off and prop a wooden spoon in the oven door to keep it cracked. Leave the cheesecake in the warm oven for 1 hour. Then, remove from the oven and the roasting pan, and allow it to cool to room temperature (~1-2 hours). After cooled, cover the top of the cheesecake pan tightly, and place into the refrigerator to chill for at least 6 hours or overnight.",
       "About 1 hour before you're ready to serve, prepare the white chocolate mousse. Place the chopped white chocolate in a small heatproof bowl and microwave for 30 seconds. Give it a stir and then continue to microwave at 15-second intervals, stirring after each interval, until the white chocolate is fully melted. Set aside.",
       "In a separate large bowl, combine the cream cheese, melted white chocolate, sugar, and vanilla. Use a handheld electric mixer or whisk to beat until creamy and fully combined. Set aside.",
-      "Add the heavy whipping cream to the bowl of a stand mixer a stand mixer (or mixing bowl). Use the whisk attachment or a handheld electric mixer, and beat the heavy whipping cream, starting on low speed and increasing to high slowly as it begins to firm up. Beat for 60-90 seconds until stiff peaks form, stopping once halfway through to scrape down the sides of the bowl.",
+      "Add the heavy whipping cream to the bowl of a stand mixer (or mixing bowl). Use the whisk attachment or a handheld electric mixer, and beat the heavy whipping cream, starting on low speed and increasing to high slowly as it begins to firm up. Beat for 60-90 seconds until stiff peaks form, stopping once halfway through to scrape down the sides of the bowl.",
       "Add the whipped cream to the bowl with the white chocolate/cream cheese mixture and gently fold it in until fully incorporated.",
       "Spread the white chocolate mousse all over the top of the cheesecake into an even layer. Place the cheesecake back into the refrigerator for at least 1 hour to allow the mousse to fully set.",
       "While the cheesecake is in the refrigerator, prepare the mixed berry compote for serving (if using). Combine the berries and lemon juice in a medium saucepan. Heat over medium-high heat for 3-4 minutes.",
@@ -6974,7 +6970,8 @@
       {
         "item": "powdered sugar",
         "quantity": 0.25,
-        "unit": "cup"
+        "unit": "cup",
+        "note": "plus more for dusting"
       },
       {
         "item": "vanilla extract",
@@ -7002,7 +6999,7 @@
       "1 tsp (4g) vanilla bean paste or extract",
       "Large pinch of salt",
       "1 cup (240ml) heavy whipping cream, cold",
-      "1/4 cup (30g) powdered sugar",
+      "1/4 cup (30g) powdered sugar, plus more for dusting",
       "1/2 tsp (2g) vanilla bean paste or extract"
     ],
     "instructions": [
@@ -7020,7 +7017,7 @@
       "Line a wire cooling rack with a thick layer of paper towels.",
       "Once the oil is hot enough, carefully transfer the parchment paper squares with the beignets on them slowly into the hot oil, 3-4 at a time. After 10-15 seconds, pull the parchment paper away from the beignets (it should almost immediately release). Fry the beignets for 1-2 minutes on each side (2-4 minutes total), until a golden brown.",
       "Using a slotted spoon, carefully remove the beignets from the oil and transfer to the rack with paper towels. Repeat with the remaining beignets.",
-      "Once ready to serve, prepare the whipped cream (if using). Add the heavy whipping cream, powdered sugar and vanilla extract to the of a stand mixer (or mixing bowl).",
+      "Once ready to serve, prepare the whipped cream (if using). Add the heavy whipping cream, powdered sugar and vanilla extract to the bowl of a stand mixer (or mixing bowl).",
       "Use the whisk attachment or a hand-held mixer, and beat the ingredients together, starting on low speed and increasing to high slowly as it begins to firm up. Beat for 60-90 seconds until stiff peaks form. Stopping once halfway through to scrape down the sides of the bowl.",
       "Gently reheat the hot chocolate over the stove (if needed). Serve the beignets warm with a generous dusting of powdered sugar and a cup of the hot chocolate with the whipped cream."
     ],
@@ -7993,7 +7990,7 @@
       "Lightly oil a large bowl, place the dough in, and cover with plastic wrap or a kitchen towel. Allow to rise until doubled in size (45-60 minutes).",
       "Once doubled in size, remove the dough from the bowl and place onto a lightly floured surface.",
       "Divide the dough into 12 equal pieces.",
-      "Create a roll out of each dough piece by folding the sides to the center, then roll the ball in a circular motion on a counter surface to create tention, until the top is smooth. Repeat with the rest.",
+      "Create a roll out of each dough piece by folding the sides to the center, then roll the ball in a circular motion on a counter surface to create tension, until the top is smooth. Repeat with the rest.",
       "Place the dough balls into a 9x13” baking pan or dish that is greased with butter.",
       "Cover with plastic wrap or a kitchen towel, and allow to proof for 30-45 minutes, until puffed up.",
       "Once proofed, brush with the egg wash.",
@@ -8276,6 +8273,10 @@
         "item": "cinnamon",
         "quantity": 0.5,
         "unit": "tbsp"
+      },
+      {
+        "item": "avocado oil",
+        "note": "for frying, about 2 inches in the pan"
       }
     ],
     "id": "sourdough-fried-peaches-with-creme-anglaise",
@@ -8296,7 +8297,8 @@
       "3 peaches",
       "2 tbsp flour",
       "1/2 cup granulated sugar",
-      "1/2 tbsp cinnamon"
+      "1/2 tbsp cinnamon",
+      "Avocado oil (or neutral oil of choice), for frying"
     ],
     "instructions": [
       "In a medium pot over medium heat, add the heavy cream and milk.",
@@ -10524,7 +10526,7 @@
       "Tenderized round steak and cube steak are lean and relatively thin, so the quality risk is overcooking after the crust is already brown. Pull the steak once the coating is golden brown and the center is at least 145 degrees F, then rest for at least 3 minutes.",
       "Use the browned bits in the skillet for gravy only if they smell toasted and savory. If they smell burnt, remove the blackened crumbs and keep only the clean browned bits.",
       "The beef broth, Worcestershire sauce, white pepper, and celery salt are small but important. They make the cream gravy taste savory instead of flat.",
-      "For a thicker diner-style gravy, simmer the gravy 1 to 2 minutes longer before adding any extra milk. For a looser gravy, use the reserved 1/2 cup whole milk.",
+      "For a thicker diner-style gravy, simmer the gravy 1 to 2 minutes longer before adding any extra milk. For a looser gravy, use the remaining 1/4 cup whole milk.",
       "Serve immediately with mashed potatoes, buttered corn, green beans, or a simple salad."
     ],
     "personalNotes": [
@@ -10806,8 +10808,8 @@
       "For boneless pork shoulder, buy a piece with good marbling and a small fat cap. If using bone-in pork shoulder, buy about 4 pounds so you still have enough meat after removing the bone.",
       "The pork is best after 8 to 12 hours in the mojo. Up to 24 hours is fine, but avoid going longer because the citrus can make the outside of the pork seem cured.",
       "If using Morton kosher salt instead of Diamond Crystal, use about two-thirds of the salt amounts listed in the instructions because Morton is denser by volume.",
-      "Fresh oregano gives the mojo a greener, brighter flavor. If using dried oregano, use 2 teaspoons dried oregano instead of 2 tablespoons fresh oregano.",
-      "The pork should be tender enough to slice or pull but not swimming in liquid. Toss it with only 2 tablespoons pan juices before building the sandwiches so the bread can still crisp.",
+      "Fresh oregano gives the mojo a greener, brighter flavor. If using dried oregano, use 1 teaspoon dried oregano instead of 1 tablespoon fresh oregano.",
+      "The pork should be tender enough to slice or pull but not swimming in liquid. Toss it with only 1 tablespoon pan juices before building the sandwiches so the bread can still crisp.",
       "The rolls can be baked 1 day ahead. Rewarm them in a 300 degrees F oven for 5 to 7 minutes before assembling.",
       "Drain the quick pickles well before adding them to the sandwiches. Wet pickles can keep the bread from crisping in the press.",
       "Medium heat is better than high heat for pressing because the bread needs time to toast while the cheese melts and the middle gets hot.",
@@ -11383,8 +11385,8 @@
       },
       {
         "item": "neutral high-heat oil",
-        "quantity": 1,
-        "unit": "tbsp"
+        "quantity": 5,
+        "unit": "tsp"
       },
       {
         "item": "short-grain white rice",
@@ -11424,7 +11426,7 @@
       "1 tablespoon toasted sesame seeds, divided",
       "1/2 teaspoon black pepper, freshly ground if possible",
       "Small pinch Diamond Crystal kosher salt or Morton kosher salt, for the vegetables",
-      "1 tablespoon neutral high-heat oil, such as avocado, grapeseed, canola, or vegetable oil, divided",
+      "1 tablespoon plus 2 teaspoons neutral high-heat oil, such as avocado, grapeseed, canola, or vegetable oil, divided",
       "3/4 cup uncooked short-grain white rice, cooked for serving",
       "1 head butter lettuce or red leaf lettuce, leaves separated, optional for wraps",
       "8 ounces kimchi, optional for serving"
@@ -19154,7 +19156,7 @@
       "Small pinch flaky sea salt for finishing, optional"
     ],
     "instructions": [
-      "Using 450 to 475 grams room-temperature prepared dough or already-risen dough from a dough mix? Skip to step 16. Making scratch same-day dough? Start at step 2; the fastest good scratch path needs 60 to 90 minutes to proof while the steel preheats, because dough baked immediately after mixing will be tight and dense.",
+      "Using 450 to 475 grams room-temperature prepared dough or already-risen dough from a dough mix? Do steps 2 and 3 to place and preheat the steel for 60 to 75 minutes, then skip to step 16. Making scratch same-day dough? Start at step 2; the fastest good scratch path needs 60 to 90 minutes to proof while the steel preheats, because dough baked immediately after mixing will be tight and dense.",
       "Place the steel on an upper-middle rack, ideally about 6 to 7 inches below the broiler element. If your rack choices put the steel closer than 5 inches from the broiler, use the next lower rack so the rim does not burn before the bottom crisps.",
       "Set the oven to 550 degrees F so the steel can preheat for 60 to 75 minutes while you make and proof the dough.",
       "Add 178 grams 95 to 100 degrees F water, 5 grams granulated sugar, and 2.25 grams instant yeast to a large mixing bowl.",
