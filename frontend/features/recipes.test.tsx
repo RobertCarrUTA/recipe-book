@@ -191,6 +191,7 @@ const reviewedPie = () =>
       rating: { value: 5, count: 1 },
     },
   ])[0];
+});
 it("says 1 review, not 1 reviews", () => {
   act(() => {
     store.patch({ recipes: [...recipes, reviewedPie()] });
@@ -208,4 +209,55 @@ it("says Show 1 recipe, not Show 1 recipes", async () => {
   mount();
   await user.click(screen.getByRole("button", { name: /^Filters/ }));
   expect(screen.getByRole("button", { name: "Show 1 recipe" })).toBeTruthy();
+});
+it("a tag click shows exactly that tag, without leftover filters", async () => {
+  const user = userEvent.setup();
+  act(() => {
+    store.setUi({ filters: { collection: ["main-dishes"] } });
+    store.openRecipe("bean-soup");
+  });
+  mount();
+  await user.click(screen.getByRole("button", { name: "Easy" }));
+  expect(store.getSnapshot().ui.filters).toEqual({ difficulty: ["easy"] });
+  expect(screen.getAllByText("Bean Soup").length).toBeGreaterThan(0);
+});
+it("names every chosen collection in the heading, tabs and select", () => {
+  act(() =>
+    store.setUi({ filters: { collection: ["soups-stews", "main-dishes"] } }),
+  );
+  mount();
+  const heading = document.querySelector(".section-heading h2")!.textContent!;
+  expect(heading).toMatch(/ and /);
+  const pressed = Array.from(
+    document.querySelectorAll(".collection-tabs [aria-pressed='true']"),
+    (node) => node.textContent,
+  );
+  expect(pressed).toHaveLength(2);
+  expect(
+    (screen.getByRole("combobox", { name: "Collection" }) as HTMLSelectElement)
+      .selectedOptions[0].textContent,
+  ).toBe("2 collections");
+});
+it("labels nutrition facts in words", () => {
+  const [withNutrition] = normalizeRecipes([
+    {
+      id: "chili",
+      title: "Chili",
+      collections: ["soups-stews"],
+      ingredients: ["Beans"],
+      groceryIngredients: [{ item: "beans", quantity: 1, unit: "cup" }],
+      instructions: ["Simmer."],
+      nutrition: { saturatedFat: "8 g", calories: "520 kcal" },
+    },
+  ]);
+  act(() => {
+    store.patch({ recipes: [...recipes, withNutrition] });
+    store.openRecipe("chili");
+  });
+  mount();
+  const labels = Array.from(
+    document.querySelectorAll(".nutrition dt"),
+    (node) => node.textContent,
+  );
+  expect(labels).toEqual(["Calories", "Saturated Fat"]);
 });
