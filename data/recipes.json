@@ -3669,7 +3669,7 @@
       "status": "not-tried"
     },
     "title": "Instant Pot Sweet Potatoes",
-    "totalTime": "40 minutes"
+    "totalTime": "50 minutes"
   },
   {
     "additionalTime": null,
@@ -5167,7 +5167,7 @@
       "status": "not-tried"
     },
     "title": "Best-Ever Chocolate Chip Cookies",
-    "totalTime": "2 hours 45 minutes"
+    "totalTime": "2 hours 55 minutes"
   },
   {
     "author": "Kiley Heard",
@@ -8274,7 +8274,8 @@
         "unit": "tbsp"
       },
       {
-        "item": "avocado oil"
+        "item": "avocado oil",
+        "note": "for frying, about 2 inches in the pan"
       }
     ],
     "id": "sourdough-fried-peaches-with-creme-anglaise",

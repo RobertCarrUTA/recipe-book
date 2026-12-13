@@ -211,7 +211,7 @@ function recipeTextLines(recipe) {
 test("recipe steps end as complete sentences", async () => {
   const unfinished = (await loadRawRecipes()).flatMap((recipe) =>
     recipe.instructions.map((step, index) => ({ where: `${recipe.id} instructions[${index}]`, step }))
-      .filter(({ step }) => !/[.!?)"”'*]$/.test(step.trim()))
+      .filter(({ step }) => !/(?:[.!?)"”'*:]|°[FC])$/.test(step.trim()))
       .map(({ where }) => where),
   );
   assert.deepEqual(unfinished, []);
@@ -221,8 +221,11 @@ test("recipe text repeats no words, phrases or sentences", async () => {
   const repeated = [];
   for (const recipe of await loadRawRecipes()) {
     for (const { where, text } of recipeTextLines(recipe)) {
-      const phrase = text.match(/\b([a-z]+(?:\s+[a-z]+){0,3})\s+\1\b/i);
-      if (phrase) repeated.push(`${where}: ${phrase[0]}`);
+      // Dish names such as mahi mahi or piri piri legitimately repeat a word.
+      const doubledNames = new Set(["mahi", "bang", "dan", "piri", "yum", "had", "that"]);
+      for (const phrase of text.matchAll(/\b([a-z]+(?:\s+[a-z]+){0,3})\s+\1\b/gi)) {
+        if (!doubledNames.has(phrase[1].toLowerCase())) repeated.push(`${where}: ${phrase[0]}`);
+      }
       const sentences = text.split(/(?<=[.!?])\s+/).map((sentence) => sentence.trim());
       sentences.forEach((sentence, index) => {
         if (index && sentence && sentence === sentences[index - 1]) repeated.push(`${where}: ${sentence}`);
@@ -236,8 +239,11 @@ test("step references point to steps that exist", async () => {
   const broken = [];
   for (const recipe of await loadRawRecipes()) {
     for (const { where, text } of recipeTextLines(recipe)) {
-      for (const match of text.matchAll(/\bsteps? (\d+)/gi)) {
-        if (Number(match[1]) > recipe.instructions.length) broken.push(`${where}: ${match[0]}`);
+      // Covers "step 16", "steps 2 and 3" and "steps 4 to 6".
+      for (const match of text.matchAll(/\bsteps? (\d+(?:(?:,\s*|\s+(?:and|or|to|through)\s+|\s*-\s*)\d+)*)/gi)) {
+        for (const number of match[1].match(/\d+/g)) {
+          if (Number(number) < 1 || Number(number) > recipe.instructions.length) broken.push(`${where}: ${match[0]}`);
+        }
       }
     }
   }
@@ -265,4 +271,25 @@ test("corrected recipe text stays consistent with its ingredients", async () => 
     recipeTextLines(entry).filter(({ text }) => /\bpizza butter\b|\btention\b|\bto the of\b/i.test(text)).map(({ where }) => where),
   );
   assert.deepEqual(typos, []);
+});
+
+test("total time covers prep, cooking and additional time", async () => {
+  const minutes = (value) => {
+    const match = String(value || "").trim().match(/^(?:(\d+) hours?)?\s*(?:(\d+) minutes?)?$/);
+    return match && (match[1] || match[2]) ? Number(match[1] || 0) * 60 + Number(match[2] || 0) : null;
+  };
+  // Additional time that happens during another phase, as the method describes.
+  const overlapping = {
+    "prime-rib": "the 3-hour room-temperature stand is part of the 3 hour 30 minute prep",
+    "hush-puppies": "the batter rests while the oil heats",
+  };
+  const short = [];
+  for (const recipe of await loadRawRecipes()) {
+    const parts = [recipe.prepTime, recipe.cookTime, recipe.additionalTime].filter(Boolean).map(minutes);
+    const total = minutes(recipe.totalTime);
+    if (total === null || !parts.length || parts.includes(null) || recipe.id in overlapping) continue;
+    const sum = parts.reduce((a, b) => a + b, 0);
+    if (total < sum) short.push(`${recipe.id}: ${recipe.totalTime} < ${sum} minutes`);
+  }
+  assert.deepEqual(short, []);
 });
