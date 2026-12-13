@@ -290,6 +290,14 @@ describe("two open tabs", () => {
     here.navigate("plan");
     vi.advanceTimersByTime(200);
     expect(saved().groceryCheckedByKey).toEqual({ rice: true });
+    // Changing this tab's list still keeps the other catalog's check.
+    here.setSelected(recipes[0], true);
+    vi.advanceTimersByTime(200);
+    expect(saved().groceryCheckedByKey).toEqual({ rice: true });
+    expect(saved().selectedRecipeIds).toEqual({
+      "rice-bowl": true,
+      "bean-soup": true,
+    });
   });
   it("still warns instead of overwriting when this tab has unsaved changes", () => {
     const { here, saveInOther } = openTabs();

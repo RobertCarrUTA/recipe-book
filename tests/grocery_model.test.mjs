@@ -330,3 +330,15 @@ test("recomputing with keepChecks keeps checks on lines this catalog cannot list
   recomputeGroceryState(runtime, [butterRecipes[0]], { keepChecks: true });
   assert.deepEqual(runtime.groceryCheckedByKey, { "unsalted butter": true, saffron: true });
 });
+
+test("checks wait while a selected recipe is unknown to this catalog, then reconcile", () => {
+  const runtime = createRecipeRuntimeState({
+    selectedRecipeIds: { francese: true, "newer-recipe": true },
+    groceryCheckedByKey: { saffron: true },
+  });
+  recomputeGroceryState(runtime, [butterRecipes[0]]);
+  assert.deepEqual(runtime.groceryCheckedByKey, { saffron: true });
+  pruneRecipeRuntimeState(runtime, [butterRecipes[0]]);
+  recomputeGroceryState(runtime, [butterRecipes[0]]);
+  assert.deepEqual(runtime.groceryCheckedByKey, {});
+});
