@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "8706ff6e0ec2cc7864b3c7a0c0cc7481488fe58c",
+  "sourceCommit": "7c193977b9b62363a8b6f67797236c3343b55055",
   "dirty": false,
-  "version": "20261213-10",
+  "version": "20261213-11",
   "base": "/recipe-book/",
-  "release": "cdc92962099e557a0b7a0a27",
-  "contentHash": "28830b1549ec8a2f0fb8b6d5c22e0a869c9c1836dc9b31b2fcfdd00a58e4d842",
+  "release": "f263ab50a329141965aab8ae",
+  "contentHash": "dbc34738e052055b82309717e8e2b8e8444ba4be65c505b104f7424595830dac",
   "workerHash": "a33fb94822455dbd3fd01209f5155a6050e6a3dd9ad834a5f19213662ddfc2ae"
 }
