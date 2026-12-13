@@ -207,7 +207,8 @@ test("grocery entries are optional when every ingredient line naming them is opt
   const required = [];
   for (const recipe of await loadRawRecipes()) {
     recipe.groceryIngredients.forEach((entry, index) => {
-      if (entry.optional) return;
+      const notes = [entry.note, ...(entry.notes || [])].join(" ");
+      if (entry.optional || /\boptional\b/i.test(notes)) return;
       const keys = words(entry.display || entry.item);
       const lines = recipe.ingredients.filter((line) => {
         const lineWords = new Set(words(line));
@@ -242,4 +243,10 @@ test("corrected shopping-list entries agree with their ingredient lines", async 
     assert.deepEqual(entry(id, item).map(({ quantity, unit }) => ({ quantity, unit })), expected, `${id} ${item}`);
   }
   assert.match(recipes.get("pan-seared-steak-garlic-butter").ingredients[0], /^1 lb .*\(1 steak\)/);
+  // Optional lines the name-matching check above cannot pair with their entries.
+  const optional = (id, item) => recipes.get(id).groceryIngredients.filter((candidate) => candidate.item === item).map((candidate) => candidate.optional === true);
+  assert.deepEqual(optional("cured-meat-cheese-snack-plate", "yellow onion"), [true]);
+  assert.deepEqual(optional("pickle-cheddar-sandwich", "yellow onion"), [true]);
+  assert.deepEqual(optional("brown-butter-blueberry-crumble-cake", "almond butter"), [true]);
+  assert.deepEqual(optional("brown-butter-blueberry-crumble-cake", "avocado oil or coconut oil"), [true]);
 });
