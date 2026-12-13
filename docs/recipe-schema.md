@@ -20,7 +20,7 @@ Do not edit `data/recipes.json` directly. Rebuild it after every source change:
 npm run build:recipes
 ```
 
-The build enforces a recipe object, a simple slug ID, filename agreement, unique IDs, and at least one known, non-duplicate collection. Runtime normalization remains defensive, but its fallbacks are not a substitute for complete source data.
+The build enforces a recipe object, a simple slug ID of at most 160 characters (the longest a recipe link can open), filename agreement, unique IDs, and at least one known, non-duplicate collection. It rejects fields that are not documented below, so a misspelling such as `yeild` or `quanity` fails instead of silently disappearing, and it rejects `note` together with `notes` and zero quantities. The finished bundle must also pass the offline worker's own check (`scripts/recipe-cache-validation.js`), because the worker refuses the whole collection if any recipe fails it. Runtime normalization remains defensive, but its fallbacks are not a substitute for complete source data.
 
 ## Complete Example
 
