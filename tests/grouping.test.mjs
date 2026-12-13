@@ -126,3 +126,44 @@ test("sortGroceryGroups uses shopping flow order and keeps Other last", () => {
     ]
   );
 });
+
+test("specific items beat broad keywords in their store section", () => {
+  const cases = [
+    ["cherry tomatoes", "Vegetables"],
+    ["tomatoes", "Vegetables"],
+    ["crushed tomatoes", "Pantry"],
+    ["fire-roasted diced tomatoes", "Pantry"],
+    ["no-salt-added crushed tomatoes", "Pantry"],
+    ["serrano pepper", "Vegetables"],
+    ["ground chipotle pepper", "Spices"],
+    ["chipotle pepper in adobo", "Sauces, Marinades, & Condiments"],
+    ["chicken stock", "Pantry"],
+    ["beef stock", "Pantry"],
+    ["almond butter", "Pantry"],
+    ["black pepper", "Spices"],
+    ["chicken breast", "Meat"],
+  ];
+  for (const [key, group] of cases) assert.equal(determineGroupForKey(key), group, key);
+});
+
+test("keywords match whole words only", () => {
+  assert.notEqual(determineGroupForKey("eggplant"), "Dairy");
+  assert.notEqual(determineGroupForKey("hamburger buns"), "Meat");
+  assert.notEqual(determineGroupForKey("pearl onions"), "Fruit");
+  assert.equal(determineGroupForKey("egg"), "Dairy");
+});
+
+test("plural forms still find their section", () => {
+  const cases = [
+    ["limes", "Fruit"],
+    ["shallots", "Produce"],
+    ["poblano peppers", "Vegetables"],
+    ["serrano peppers", "Vegetables"],
+    ["tomato", "Vegetables"],
+    ["ripe tomato", "Vegetables"],
+    ["san marzano tomatoes", "Pantry"],
+    ["canned whole tomatoes", "Pantry"],
+    ["eggs", "Dairy"],
+  ];
+  for (const [key, group] of cases) assert.equal(determineGroupForKey(key), group, key);
+});

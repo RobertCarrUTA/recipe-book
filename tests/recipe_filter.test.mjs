@@ -457,3 +457,13 @@ test("getMatchingRecipeIndexes skips search text work when search is blank", () 
     [0]
   );
 });
+
+test("search ignores apostrophe styles and reads & as and", () => {
+  for (const variant of ["Frank's RedHot", "Frank’s RedHot", "Franks RedHot", "Frank‘s RedHot"]) {
+    assert.equal(normalizeForSearch(variant), "franks redhot", variant);
+  }
+  assert.equal(normalizeForSearch("Za'atar"), normalizeForSearch("Zaatar"));
+  assert.equal(normalizeForSearch("mac & cheese"), "mac and cheese");
+  assert.equal(recipeSearchTextMatches(normalizeForSearch("Spicy Mac and Cheese"), "mac & cheese"), true);
+  assert.equal(recipeSearchTextMatches(normalizeForSearch("Frank's RedHot wings"), "franks"), true);
+});
