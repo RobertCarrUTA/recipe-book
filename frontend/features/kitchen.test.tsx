@@ -287,6 +287,28 @@ describe("Planner", () => {
       ).disabled,
     ).toBe(true);
   });
+  it("keeps keyboard focus in the day after removing a meal", async () => {
+    const { user } = setup("plan", (store) => {
+      store.planAdd("monday", "bean-soup");
+      store.planAdd("monday", "rice-bowl");
+    });
+    await user.click(
+      screen.getByRole("button", { name: "Remove Bean Soup from Monday" }),
+    );
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Remove Rice Bowl from Monday" }),
+      ),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Remove Rice Bowl from Monday" }),
+    );
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("combobox", { name: "Add a recipe to Monday" }),
+      ),
+    );
+  });
   it("confirms replacing an existing grocery recipe selection", async () => {
     const { user, store } = setup("plan", (store) => {
       selectSoup(store);
