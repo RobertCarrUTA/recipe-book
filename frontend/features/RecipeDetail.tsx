@@ -185,7 +185,7 @@ export function RecipeDetail() {
           <span>
             Rating {recipe.rating.value}
             {recipe.rating.count !== undefined
-              ? ` · ${recipe.rating.count} reviews`
+              ? ` · ${recipe.rating.count} ${Number(recipe.rating.count) === 1 ? "review" : "reviews"}`
               : ""}
           </span>
         )}

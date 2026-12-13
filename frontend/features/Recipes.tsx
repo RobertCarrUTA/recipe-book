@@ -501,7 +501,8 @@ export function Recipes() {
               className="button primary"
               onClick={() => setFiltersOpen(false)}
             >
-              Show {result.matchCount} recipes
+              Show {result.matchCount}{" "}
+              {result.matchCount === 1 ? "recipe" : "recipes"}
             </button>
           </>
         }
