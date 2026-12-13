@@ -21,7 +21,7 @@ export function sortGroceryEntries(entries, runtimeState = {}) {
   const name = (entry) => runtimeState.displayNamesByKey?.[entry.canonicalKey] || entry.canonicalKey;
   return entries.slice().sort(
     (left, right) =>
-      name(left).localeCompare(name(right), undefined, { sensitivity: "base" }) ||
+      name(left).localeCompare(name(right), undefined, { sensitivity: "base", numeric: true }) ||
       left.canonicalKey.localeCompare(right.canonicalKey)
   );
 }

@@ -79,3 +79,11 @@ test("the copied list is ordered by the names shown, including manual items", ()
   const lines = createGroceryListText(runtime, { groupItems: false }).split("\n").filter((line) => line.startsWith("["));
   assert.deepEqual(lines.map((line) => line.replace(/^\[.\] /, "").split(" - ")[0]), ["Apples", "kidney beans", "yellow onion", "Zucchini"]);
 });
+
+test("numbers in names sort naturally", () => {
+  const runtime = createRecipeRuntimeState();
+  addManualGroceryItem(runtime, "10-inch tortillas", { id: "a" });
+  addManualGroceryItem(runtime, "9-inch pie crust", { id: "b" });
+  const lines = createGroceryListText(runtime, { groupItems: false }).split("\n").filter((line) => line.startsWith("["));
+  assert.deepEqual(lines.map((line) => line.slice(4)), ["9-inch pie crust", "10-inch tortillas"]);
+});
