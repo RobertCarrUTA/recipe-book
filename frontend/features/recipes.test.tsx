@@ -211,9 +211,17 @@ it("offers recipe files as real download links and releases them", () => {
 });
 it("says a download failed when no file could be prepared", async () => {
   const user = userEvent.setup();
-  // jsdom has no blob URLs, so the links get no file address.
-  act(() => store.openRecipe("bean-soup"));
-  mount();
-  await user.click(screen.getByText("Text file"));
-  expect(store.getSnapshot().message).toMatch(/Download failed/);
+  const urls = URL as unknown as Record<string, unknown>;
+  const original = urls.createObjectURL;
+  urls.createObjectURL = () => {
+    throw new Error("No blob support");
+  };
+  try {
+    act(() => store.openRecipe("bean-soup"));
+    mount();
+    await user.click(screen.getByText("Text file"));
+    expect(store.getSnapshot().message).toMatch(/Download failed/);
+  } finally {
+    urls.createObjectURL = original;
+  }
 });
