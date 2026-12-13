@@ -33,8 +33,10 @@ export function restoreState(): DurableState {
     ui: saved.ui as UiState,
   };
 }
-export function adoptSavedState(): DurableState | null {
-  const saved = adoptPersistentState();
+export function adoptSavedState(
+  previousRaw: string | null,
+): DurableState | null {
+  const saved = adoptPersistentState(undefined, previousRaw);
   if (!saved) return null;
   return {
     runtime: createRecipeRuntimeState(saved) as Runtime,

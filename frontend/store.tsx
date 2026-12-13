@@ -74,6 +74,24 @@ export function createAppStore() {
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let messageTimer: ReturnType<typeof setTimeout> | undefined;
   let dirty = false;
+  // Unsaved changes beyond this tab's own view state. Only these stop this tab
+  // from following another tab's save.
+  let personalDirty = false;
+  // After any change from another tab that this tab cannot follow, it keeps its
+  // copy and warns until reloaded.
+  let followPaused = false;
+  // View, search, sort, filters and list toggles belong to the tab showing them.
+  const tabUiKeys = [
+    "activeView",
+    "mobileView",
+    "recipeSearch",
+    "recipeSort",
+    "filters",
+    "showFavoriteRecipesOnly",
+    "showSelectedRecipesOnly",
+  ] as const;
+  const isTabUiKey = (key: string) =>
+    (tabUiKeys as readonly string[]).includes(key);
   let disposed = false;
   let loadController: AbortController | null = null;
   let returnFocus: HTMLElement | null = null;
@@ -87,7 +105,7 @@ export function createAppStore() {
     clearTimeout(saveTimer);
     if (!dirty) return true;
     const saved = domain.persistState(state);
-    if (saved) dirty = false;
+    if (saved) dirty = personalDirty = false;
     patch({
       persistenceError: saved
         ? ""
@@ -108,15 +126,17 @@ export function createAppStore() {
     };
     action(draft);
     patch(draft);
+    personalDirty = true;
     schedule();
   }
   function setUi(next: Partial<UiState>) {
     patch({ ui: { ...state.ui, ...next } });
+    if (Object.keys(next).some((key) => !isTabUiKey(key))) personalDirty = true;
     schedule();
   }
   function replaceState(next: DurableState) {
     clearTimeout(saveTimer);
-    dirty = false;
+    dirty = personalDirty = false;
     patch({ ...next, persistenceError: "" });
   }
   function notify(message: string) {
@@ -311,28 +331,15 @@ export function createAppStore() {
   const onHidden = () => {
     if (document.visibilityState === "hidden") flush();
   };
-  // View, search, sort and filters belong to the tab showing them.
-  const tabUiKeys = [
-    "activeView",
-    "mobileView",
-    "recipeSearch",
-    "recipeSort",
-    "filters",
-    "showFavoriteRecipesOnly",
-    "showSelectedRecipesOnly",
-    "grocerySearchSuffix",
-  ] as const;
-  function followOtherTab() {
-    // Another tab saved. A tab without unsaved changes adopts that save, so
-    // browsing or changing the theme in one tab never blocks saving in another.
-    const saved = domain.adoptSavedState();
+  function followOtherTab(previousRaw: string | null) {
+    // Another tab saved. A tab without unsaved personal changes adopts that save,
+    // so browsing or changing the theme in one tab never blocks saving in another.
+    const saved = domain.adoptSavedState(previousRaw);
     if (!saved) return false;
     const { runtime, mealPlan } = saved;
-    if (state.loadState === "ready") {
-      domain.pruneRecipeRuntimeState(runtime, state.recipes);
-      domain.pruneMealPlanForRecipes(mealPlan, state.recipes);
-      domain.recompute(runtime, state.recipes);
-    }
+    // Never prune here: this tab's catalog may be older than the other tab's, and
+    // pruning would drop valid recipes from the next save.
+    if (state.loadState === "ready") domain.recompute(runtime, state.recipes);
     const ui: UiState = { ...saved.ui };
     for (const key of tabUiKeys) {
       if (state.ui[key] === undefined) delete ui[key];
@@ -343,20 +350,23 @@ export function createAppStore() {
   }
   const onStorage = (event: StorageEvent) => {
     if (
-      event.key === "offline_recipebook_state_snapshot" &&
-      !dirty &&
-      followOtherTab()
+      event.key !== null &&
+      event.key !== "offline_recipebook_state_snapshot" &&
+      event.key !== "offline_recipebook_storage_version"
     )
       return;
     if (
-      event.key === null ||
-      event.key === "offline_recipebook_state_snapshot" ||
-      event.key === "offline_recipebook_storage_version"
+      event.key === "offline_recipebook_state_snapshot" &&
+      !followPaused &&
+      !personalDirty &&
+      followOtherTab(event.oldValue)
     )
-      patch({
-        persistenceError:
-          "Your recipe book changed in another tab. Export any unsaved changes, then reload to use the latest saved state.",
-      });
+      return;
+    followPaused = true;
+    patch({
+      persistenceError:
+        "Your recipe book changed in another tab. Export any unsaved changes, then reload to use the latest saved state.",
+    });
   };
   window.addEventListener("popstate", onPop);
   window.addEventListener("online", onNetwork);

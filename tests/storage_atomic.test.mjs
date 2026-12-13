@@ -88,11 +88,25 @@ test("an idle tab adopts another tab's valid snapshot without writing", () => {
   const second = { getItem: first.getItem.bind(first), setItem: first.setItem.bind(first), removeItem: first.removeItem.bind(first) };
   restorePersistentState(first);
   restorePersistentState(second);
+  const seen = first.getItem(storageKeys.snapshot);
   assert.equal(savePersistentState(state("newer"), second), true);
   const writes = first.writes.length;
-  assert.deepEqual(persistence.adoptPersistentState(first).selectedRecipeIds, { newer: true });
+  assert.deepEqual(persistence.adoptPersistentState(first, seen).selectedRecipeIds, { newer: true });
   assert.equal(first.writes.length, writes);
   assert.equal(savePersistentState(state("adopted"), first), true);
+});
+
+test("adoption refuses a save whose predecessor this tab never saw", () => {
+  const first = memoryStorage();
+  const second = { getItem: first.getItem.bind(first), setItem: first.setItem.bind(first), removeItem: first.removeItem.bind(first) };
+  restorePersistentState(first);
+  restorePersistentState(second);
+  assert.equal(savePersistentState(state("unseen"), second), true);
+  const unseen = first.getItem(storageKeys.snapshot);
+  assert.equal(savePersistentState(state("latest"), second), true);
+  assert.equal(persistence.adoptPersistentState(first, unseen), null);
+  assert.equal(persistence.adoptPersistentState(first, null), null);
+  assert.equal(savePersistentState(state("stale"), first), false);
 });
 
 test("adoption refuses missing, corrupt and future snapshots and keeps them", () => {

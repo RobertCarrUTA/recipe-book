@@ -144,7 +144,8 @@ describe("durable state lifecycle", () => {
 
 describe("two open tabs", () => {
   // Each tab has its own handle on the same origin storage, as browsers do. The
-  // storage layer tracks the snapshot each handle last read or wrote.
+  // storage layer tracks the snapshot each handle last read or wrote, and only
+  // the tab that did not write receives the browser's storage event.
   const sameOrigin = () => {
     const shared = localStorage;
     return {
@@ -158,11 +159,21 @@ describe("two open tabs", () => {
       },
     };
   };
-  function openTabs() {
+  const tellHere = (oldValue: string | null) =>
+    window.dispatchEvent(
+      new StorageEvent("storage", {
+        key: storageKeys.snapshot,
+        oldValue,
+        newValue: localStorage.getItem(storageKeys.snapshot),
+      }),
+    );
+  function openTabs(prepareHere?: (here: AppStore) => void) {
     const here = storeAt();
     here.patch({ recipes, loadState: "ready" });
-    const otherStorage = sameOrigin();
+    prepareHere?.(here);
+    here.flush();
     const realStorage = localStorage;
+    const otherStorage = sameOrigin();
     const inOther = <T>(run: () => T): T => {
       vi.stubGlobal("localStorage", otherStorage);
       try {
@@ -171,24 +182,25 @@ describe("two open tabs", () => {
         vi.stubGlobal("localStorage", realStorage);
       }
     };
-    const other = inOther(() => createAppStore());
-    stores.push(other);
-    other.patch({ recipes, loadState: "ready" });
-    // Only the tab that did not write receives the browser's storage event.
-    const saveInOther = (change: () => void) => {
-      inOther(() => {
-        change();
-        other.flush();
-      });
-      const event = new StorageEvent("storage", {
-        key: storageKeys.snapshot,
-        newValue: localStorage.getItem(storageKeys.snapshot),
-      });
-      other.dispose();
-      stores.splice(stores.indexOf(other), 1);
-      window.dispatchEvent(event);
+    const openOther = () => {
+      const other = inOther(() => createAppStore());
+      other.patch({ recipes, loadState: "ready" });
+      return other;
     };
-    return { here, other, inOther, saveInOther };
+    // The other tab saves through its own handle, closes, and this tab is told.
+    const saveInOther = (
+      change: (other: AppStore) => void,
+      other = openOther(),
+    ) => {
+      const oldValue = localStorage.getItem(storageKeys.snapshot);
+      inOther(() => {
+        change(other);
+        expect(other.flush()).toBe(true);
+        other.dispose();
+      });
+      tellHere(oldValue);
+    };
+    return { here, inOther, openOther, saveInOther };
   }
   it.each([
     ["switching views", (other: AppStore) => other.navigate("plan")],
@@ -196,38 +208,98 @@ describe("two open tabs", () => {
     ["searching", (other: AppStore) => other.setUi({ recipeSearch: "soup" })],
   ])("%s in another tab never blocks saving here", (_name, change) => {
     const { here, saveInOther } = openTabs();
-    saveInOther(() => change(stores[stores.length - 1]));
+    saveInOther(change);
     expect(here.getSnapshot().persistenceError).toBe("");
     here.setFavorite(recipes[0], true);
     vi.advanceTimersByTime(200);
     expect(here.getSnapshot().persistenceError).toBe("");
     expect(saved().favoriteRecipeIds).toEqual({ "bean-soup": true });
   });
-  it("follows another tab's saved data and keeps this tab's own view state", () => {
-    const { here, saveInOther } = openTabs();
-    here.setUi({ recipeSearch: "rice" });
-    here.flush();
-    saveInOther(() => {
-      const other = stores[stores.length - 1];
+  it("follows another tab's saved data and preferences and keeps this tab's view state", () => {
+    const { here, saveInOther } = openTabs((here) =>
+      here.setUi({ recipeSearch: "rice" }),
+    );
+    saveInOther((other) => {
       other.setFavorite(recipes[1], true);
-      other.setUi({ recipeSearch: "soup", keepScreenAwake: true });
+      other.setUi({
+        recipeSearch: "soup",
+        keepScreenAwake: true,
+        grocerySearchSuffix: "Kroger",
+      });
     });
     const state = here.getSnapshot();
     expect(state.runtime.favoriteRecipeIds).toEqual({ "rice-bowl": true });
     expect(state.ui.keepScreenAwake).toBe(true);
+    expect(state.ui.grocerySearchSuffix).toBe("Kroger");
     expect(state.ui.recipeSearch).toBe("rice");
-    expect(state.persistenceError).toBe("");
+    here.setFavorite(recipes[0], true);
+    vi.advanceTimersByTime(200);
+    expect(saved().favoriteRecipeIds).toEqual({
+      "rice-bowl": true,
+      "bean-soup": true,
+    });
+    expect(saved().ui.grocerySearchSuffix).toBe("Kroger");
+  });
+  it("keeps a pending search and still follows another tab's save", () => {
+    const { here, saveInOther } = openTabs();
+    here.setUi({ recipeSearch: "beans" });
+    saveInOther((other) => other.setFavorite(recipes[1], true));
+    expect(here.getSnapshot().persistenceError).toBe("");
+    vi.advanceTimersByTime(200);
+    expect(saved().favoriteRecipeIds).toEqual({ "rice-bowl": true });
+    expect(saved().ui.recipeSearch).toBe("beans");
+  });
+  it("never drops recipes that only the other tab's newer catalog knows", () => {
+    const { here, saveInOther } = openTabs();
+    here.patch({ recipes: [recipes[0]] });
+    saveInOther((other) => {
+      other.setFavorite(recipes[1], true);
+      other.planAdd("tuesday", "rice-bowl");
+    });
+    here.navigate("plan");
+    vi.advanceTimersByTime(200);
+    expect(here.getSnapshot().persistenceError).toBe("");
+    expect(saved().favoriteRecipeIds).toEqual({ "rice-bowl": true });
+    expect(saved().mealPlan.days.tuesday).toEqual(["rice-bowl"]);
   });
   it("still warns instead of overwriting when this tab has unsaved changes", () => {
     const { here, saveInOther } = openTabs();
     here.setFavorite(recipes[0], true);
-    saveInOther(() => stores[stores.length - 1].setFavorite(recipes[1], true));
+    saveInOther((other) => other.setFavorite(recipes[1], true));
     expect(here.getSnapshot().persistenceError).toMatch(/another tab/);
     expect(here.getSnapshot().runtime.favoriteRecipeIds).toEqual({
       "bean-soup": true,
     });
     vi.advanceTimersByTime(200);
     expect(saved().favoriteRecipeIds).toEqual({ "rice-bowl": true });
+  });
+  it("keeps this tab's copy after storage is cleared, even once a new snapshot appears", () => {
+    const { here, inOther, openOther } = openTabs();
+    here.setFavorite(recipes[0], true);
+    vi.advanceTimersByTime(200);
+    inOther(() => localStorage.clear());
+    window.dispatchEvent(new StorageEvent("storage", { key: null }));
+    expect(here.getSnapshot().persistenceError).toMatch(/another tab/);
+    // A fresh tab writes a new, empty snapshot over the cleared storage.
+    const fresh = openOther();
+    inOther(() => fresh.dispose());
+    tellHere(null);
+    expect(here.getSnapshot().runtime.favoriteRecipeIds).toEqual({
+      "bean-soup": true,
+    });
+    expect(here.getSnapshot().persistenceError).toMatch(/another tab/);
+  });
+  it("does not follow a save that replaced a snapshot this tab never saw", () => {
+    const { here, inOther, openOther, saveInOther } = openTabs();
+    const other = openOther();
+    // The first save's event never reaches this tab (for example, it was asleep).
+    inOther(() => {
+      other.setFavorite(recipes[1], true);
+      expect(other.flush()).toBe(true);
+    });
+    saveInOther((tab) => tab.setUi({ keepScreenAwake: true }), other);
+    expect(here.getSnapshot().persistenceError).toMatch(/another tab/);
+    expect(here.getSnapshot().runtime.favoriteRecipeIds).toEqual({});
   });
 });
 

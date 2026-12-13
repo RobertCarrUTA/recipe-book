@@ -548,9 +548,12 @@ export function restorePersistentState(storage = getDefaultStorage()) {
 }
 
 // Another tab committed a snapshot. Adopt it as this tab's baseline only when it is a
-// valid current snapshot; a storage event never migrates, repairs or writes anything.
-export function adoptPersistentState(storage = getDefaultStorage()) {
+// valid current snapshot that directly replaced the one this tab last read or wrote
+// (`previousRaw`, the storage event's old value). A removed, cleared or otherwise
+// unobserved predecessor is refused. A storage event never migrates, repairs or writes.
+export function adoptPersistentState(storage = getDefaultStorage(), previousRaw) {
   if (!storage) return null;
+  if (previousRaw !== undefined && sessions.get(storage) !== previousRaw) return null;
   const snapshot = inspectSnapshot(storage);
   if (!snapshot.data) return null;
   sessions.set(storage, snapshot.raw);
