@@ -1,5 +1,5 @@
 // Generated with the complete production asset graph by finalize-build.mjs.
-const RELEASE = {"schemaVersion":1,"release":"2b74c3ac35081ea5c9f46203","version":"20261212-1","sourceCommit":"ee3e361585fc7eb07bc2d664b497d8a59bfee5f5","base":"/recipe-book/","shell":[{"path":".nojekyll","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","bytes":0},{"path":"404.html","sha256":"c44899d2ad76037e890c9b04e636b194ba1c670c5f3250602dada566bdf2f35f","bytes":4652},{"path":"LICENSE.md","sha256":"78b30f44a035ec081789803bf3b7898246cceffc221abc745775519544435d14","bytes":3318},{"path":"NOTICE","sha256":"e7bf0a894ad6f79e80ebbdfeb59a360b8187d1c98ecb5bdb573e7c7a750ff9a0","bytes":220},{"path":"THIRD_PARTY_NOTICES.txt","sha256":"6311d41c75e35c73245ce42c0f34364e05b012e6d2bcff8f7165f3c096cd8df3","bytes":36767},{"path":"assets/index-CYOP0CIw.css","sha256":"ef63542eb98ae989e89925c4f82bacf609bf8512e2f4b64b914811a72d98feed","bytes":35064},{"path":"assets/index-hhH3zPzp.js","sha256":"d797ec05c356ed74cb902ffe2a40f6f57e91374fcc33b89e329610825761eb68","bytes":399291},{"path":"build-info.json","sha256":"c2c8ff0be64a8a5189a4905510dcd50c5d2705e6c9d0fdd7f9f176816bee75b3","bytes":369},{"path":"icons/icon.svg","sha256":"2ff2773100281118066692f42dc61317b28ed3bdc4390276b306235221d118fd","bytes":903},{"path":"index.html","sha256":"c44899d2ad76037e890c9b04e636b194ba1c670c5f3250602dada566bdf2f35f","bytes":4652},{"path":"manifest.webmanifest","sha256":"fb23d1a7a30649f51075926fae951a959f1a3332403f67359cb87125b79563b9","bytes":497},{"path":"theme-init.js","sha256":"72ddbbc16371e886435e87f28947ebbd1b25b39a31f83ed4712ecfe767afd195","bytes":583}],"document":"<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <meta\n      name=\"viewport\"\n      content=\"width=device-width,initial-scale=1,viewport-fit=cover\"\n    />\n    <title>Recipe Book — Robert's kitchen</title>\n    <meta\n      name=\"description\"\n      content=\"Your recipes, weekly plan, and grocery list. An everyday companion for your kitchen.\"\n    />\n    <meta name=\"theme-color\" content=\"#f8f6f0\" />\n    <meta name=\"color-scheme\" content=\"light dark\" />\n    <meta name=\"referrer\" content=\"no-referrer\" />\n    <meta\n      http-equiv=\"Content-Security-Policy\"\n      content=\"default-src 'self';base-uri 'none';object-src 'none';script-src 'self' 'sha256-l8IY3ajuNAOisVboyGLQ+Yc8lXipCHvTFmdQaL1Chj0=';style-src 'self' 'unsafe-inline';img-src 'self' data:;connect-src 'self';manifest-src 'self';worker-src 'self';form-action 'self'\"\n    /><script id=\"recipe-book-bootstrap\">async function recoverLegacyNavigation(scope) {\n  const index = new URL('index.html', scope).href;\n  let restored = false;\n  for (const name of await caches.keys()) {\n    if (!/^recipe-book-shell-\\d{8}-\\d+$/.test(name)) continue;\n    const cache = await caches.open(name);\n    const original = await cache.match(scope);\n    const current = await cache.match(index);\n    if (!original || !current) continue;\n    const oldText = await original.text();\n    const newText = await current.text();\n    const legacyEntry = /<script\\b[^>]*\\bsrc=[\"'](?:\\.\\/)?js\\/app\\.js(?:\\?[^\"']*)?[\"']/i;\n    if (!legacyEntry.test(oldText) || oldText.includes('name=\"recipe-book-release\"') || !newText.includes('name=\"recipe-book-release\"')) continue;\n    const notice = '<section id=\"recipe-book-upgrade-recovery\" role=\"alert\"><h2>Previous offline version</h2><p>The update could not finish. Reconnect and reload to complete it. If you used the newer app, this older version cannot show or save those newer changes. Your saved data is retained; keep this browser\\'s site data.</p></section>';\n    const recovered = oldText.replace(/<body\\b[^>]*>/i, (body) => body + notice);\n    if (recovered === oldText) continue;\n    await cache.put(index, new Response(recovered, {headers: {'Content-Type': 'text/html; charset=utf-8'}}));\n    restored = true;\n  }\n  return restored;\n}\n\n(() => {\n  if (!('caches' in globalThis) || !navigator.serviceWorker?.controller) return;\n  const scope = new URL(\"/recipe-book/\", location.origin).href;\n  const recovery = navigator.serviceWorker.getRegistration(scope)\n    .then((registration) => registration?.scope === scope ? recoverLegacyNavigation(scope) : false)\n    .catch(() => false);\n  // Only an unavailable entry module can trigger this recovery reload. No new\n  // application state exists yet, and later dynamic imports never match it.\n  window.addEventListener('error', (event) => {\n    if (!event.target?.hasAttribute?.('data-recipe-book-entry')) return;\n    void recovery.then((restored) => {\n      if (restored && !navigator.onLine) { location.reload(); return; }\n      const root = document.getElementById('root');\n      if (!root || root.childNodes.length) return;\n      const panel = document.createElement('section');\n      panel.setAttribute('role', 'alert');\n      const title = document.createElement('h1'); title.textContent = 'The update could not finish loading';\n      const detail = document.createElement('p');\n      detail.textContent = restored\n        ? 'Your previous offline version is available. Reconnect and reload to finish the update. Keep this browser’s site data to retain your saved changes.'\n        : 'Reconnect and reload to try again. Keep this browser’s site data to retain your saved changes.';\n      const retry = document.createElement('button'); retry.type = 'button'; retry.textContent = 'Reload';\n      retry.addEventListener('click', () => location.reload());\n      panel.append(title, detail, retry); root.append(panel);\n    });\n  }, true);\n})();\n</script>\n    <script src=\"/recipe-book/theme-init.js\"></script>\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/recipe-book/icons/icon.svg\" />\n    <link rel=\"manifest\" href=\"/recipe-book/manifest.webmanifest\" />\n    <script data-recipe-book-entry type=\"module\" crossorigin src=\"/recipe-book/assets/index-hhH3zPzp.js\"></script>\n    <link rel=\"stylesheet\" crossorigin href=\"/recipe-book/assets/index-CYOP0CIw.css\">\n  <meta name=\"recipe-book-release\" content=\"2b74c3ac35081ea5c9f46203\"><meta name=\"recipe-book-commit\" content=\"ee3e361585fc7eb07bc2d664b497d8a59bfee5f5\"></head>\n  <body>\n    <div id=\"root\"></div>\n    <noscript\n      >Recipe Book needs JavaScript to search recipes and save your grocery\n      list.</noscript\n    >\n  </body>\n</html>\n"};
+const RELEASE = {"schemaVersion":1,"release":"acd09d752d492192162da219","version":"20261213-1","sourceCommit":"5cd9a43715ab8e06ae7936591839f6462c985fb6","base":"/recipe-book/","shell":[{"path":".nojekyll","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","bytes":0},{"path":"404.html","sha256":"ec23705c04f22b4087f4bec5531d110cd0dc78a1978cfaf199137346b921efa7","bytes":4652},{"path":"LICENSE.md","sha256":"78b30f44a035ec081789803bf3b7898246cceffc221abc745775519544435d14","bytes":3318},{"path":"NOTICE","sha256":"e7bf0a894ad6f79e80ebbdfeb59a360b8187d1c98ecb5bdb573e7c7a750ff9a0","bytes":220},{"path":"THIRD_PARTY_NOTICES.txt","sha256":"6311d41c75e35c73245ce42c0f34364e05b012e6d2bcff8f7165f3c096cd8df3","bytes":36767},{"path":"assets/index-CYOP0CIw.css","sha256":"ef63542eb98ae989e89925c4f82bacf609bf8512e2f4b64b914811a72d98feed","bytes":35064},{"path":"assets/index-hhH3zPzp.js","sha256":"d797ec05c356ed74cb902ffe2a40f6f57e91374fcc33b89e329610825761eb68","bytes":399291},{"path":"build-info.json","sha256":"dc0c6b62120e9e5d83a5d6224def9312fd4bdc521f056e821cda4350977a5fee","bytes":369},{"path":"icons/icon.svg","sha256":"2ff2773100281118066692f42dc61317b28ed3bdc4390276b306235221d118fd","bytes":903},{"path":"index.html","sha256":"ec23705c04f22b4087f4bec5531d110cd0dc78a1978cfaf199137346b921efa7","bytes":4652},{"path":"manifest.webmanifest","sha256":"fb23d1a7a30649f51075926fae951a959f1a3332403f67359cb87125b79563b9","bytes":497},{"path":"theme-init.js","sha256":"72ddbbc16371e886435e87f28947ebbd1b25b39a31f83ed4712ecfe767afd195","bytes":583}],"document":"<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <meta\n      name=\"viewport\"\n      content=\"width=device-width,initial-scale=1,viewport-fit=cover\"\n    />\n    <title>Recipe Book — Robert's kitchen</title>\n    <meta\n      name=\"description\"\n      content=\"Your recipes, weekly plan, and grocery list. An everyday companion for your kitchen.\"\n    />\n    <meta name=\"theme-color\" content=\"#f8f6f0\" />\n    <meta name=\"color-scheme\" content=\"light dark\" />\n    <meta name=\"referrer\" content=\"no-referrer\" />\n    <meta\n      http-equiv=\"Content-Security-Policy\"\n      content=\"default-src 'self';base-uri 'none';object-src 'none';script-src 'self' 'sha256-l8IY3ajuNAOisVboyGLQ+Yc8lXipCHvTFmdQaL1Chj0=';style-src 'self' 'unsafe-inline';img-src 'self' data:;connect-src 'self';manifest-src 'self';worker-src 'self';form-action 'self'\"\n    /><script id=\"recipe-book-bootstrap\">async function recoverLegacyNavigation(scope) {\n  const index = new URL('index.html', scope).href;\n  let restored = false;\n  for (const name of await caches.keys()) {\n    if (!/^recipe-book-shell-\\d{8}-\\d+$/.test(name)) continue;\n    const cache = await caches.open(name);\n    const original = await cache.match(scope);\n    const current = await cache.match(index);\n    if (!original || !current) continue;\n    const oldText = await original.text();\n    const newText = await current.text();\n    const legacyEntry = /<script\\b[^>]*\\bsrc=[\"'](?:\\.\\/)?js\\/app\\.js(?:\\?[^\"']*)?[\"']/i;\n    if (!legacyEntry.test(oldText) || oldText.includes('name=\"recipe-book-release\"') || !newText.includes('name=\"recipe-book-release\"')) continue;\n    const notice = '<section id=\"recipe-book-upgrade-recovery\" role=\"alert\"><h2>Previous offline version</h2><p>The update could not finish. Reconnect and reload to complete it. If you used the newer app, this older version cannot show or save those newer changes. Your saved data is retained; keep this browser\\'s site data.</p></section>';\n    const recovered = oldText.replace(/<body\\b[^>]*>/i, (body) => body + notice);\n    if (recovered === oldText) continue;\n    await cache.put(index, new Response(recovered, {headers: {'Content-Type': 'text/html; charset=utf-8'}}));\n    restored = true;\n  }\n  return restored;\n}\n\n(() => {\n  if (!('caches' in globalThis) || !navigator.serviceWorker?.controller) return;\n  const scope = new URL(\"/recipe-book/\", location.origin).href;\n  const recovery = navigator.serviceWorker.getRegistration(scope)\n    .then((registration) => registration?.scope === scope ? recoverLegacyNavigation(scope) : false)\n    .catch(() => false);\n  // Only an unavailable entry module can trigger this recovery reload. No new\n  // application state exists yet, and later dynamic imports never match it.\n  window.addEventListener('error', (event) => {\n    if (!event.target?.hasAttribute?.('data-recipe-book-entry')) return;\n    void recovery.then((restored) => {\n      if (restored && !navigator.onLine) { location.reload(); return; }\n      const root = document.getElementById('root');\n      if (!root || root.childNodes.length) return;\n      const panel = document.createElement('section');\n      panel.setAttribute('role', 'alert');\n      const title = document.createElement('h1'); title.textContent = 'The update could not finish loading';\n      const detail = document.createElement('p');\n      detail.textContent = restored\n        ? 'Your previous offline version is available. Reconnect and reload to finish the update. Keep this browser’s site data to retain your saved changes.'\n        : 'Reconnect and reload to try again. Keep this browser’s site data to retain your saved changes.';\n      const retry = document.createElement('button'); retry.type = 'button'; retry.textContent = 'Reload';\n      retry.addEventListener('click', () => location.reload());\n      panel.append(title, detail, retry); root.append(panel);\n    });\n  }, true);\n})();\n</script>\n    <script src=\"/recipe-book/theme-init.js\"></script>\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/recipe-book/icons/icon.svg\" />\n    <link rel=\"manifest\" href=\"/recipe-book/manifest.webmanifest\" />\n    <script data-recipe-book-entry type=\"module\" crossorigin src=\"/recipe-book/assets/index-hhH3zPzp.js\"></script>\n    <link rel=\"stylesheet\" crossorigin href=\"/recipe-book/assets/index-CYOP0CIw.css\">\n  <meta name=\"recipe-book-release\" content=\"acd09d752d492192162da219\"><meta name=\"recipe-book-commit\" content=\"5cd9a43715ab8e06ae7936591839f6462c985fb6\"></head>\n  <body>\n    <div id=\"root\"></div>\n    <noscript\n      >Recipe Book needs JavaScript to search recipes and save your grocery\n      list.</noscript\n    >\n  </body>\n</html>\n"};
 const SCOPE = self.registration.scope;
 const PREFIX = `rb-release-v1-${encodeURIComponent(SCOPE)}-`;
 const SHELL = `${PREFIX}shell-${RELEASE.release}`;
@@ -96,13 +96,13 @@ async function validRecipes(response) {
     return validRecipeCollection(await response.clone().json());
   } catch { return false; }
 }
-async function verifiedShell() {
+async function verifiedShell(cacheMode) {
   return Promise.all(Array.from(ASSETS, async ([url, entry]) => {
     // The worker carries its canonical HTML, so navigation proxies cannot bind
     // modified HTML or a different deployment's HTML to this release's chunks.
     const response = HTML.has(entry.path)
       ? new Response(RELEASE.document, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
-      : await fetch(url, { cache: 'reload', redirect: 'error' });
+      : await fetch(url, { cache: cacheMode, redirect: 'error' });
     if (!response.ok || response.redirected || await digest(response) !== entry.sha256) throw new Error(`Incomplete release: ${entry.path}`);
     return [url, response];
   }));
@@ -116,7 +116,7 @@ async function storeShell(responses) {
 }
 async function installRelease() {
   try {
-    const responses = await verifiedShell();
+    const responses = await verifiedShell('reload');
     let recipeResponse;
     try { recipeResponse = await fetch(RECIPE_URL, { cache: 'no-store' }); } catch { /* A previous validated collection may be available. */ }
     const data = await caches.open(DATA);
@@ -140,6 +140,12 @@ async function networkServesRelease() {
 async function shellIndex() {
   return (await caches.open(SHELL)).match(INDEX);
 }
+async function restoreShell() {
+  // Restore the shell only while the network still serves this exact release. The
+  // reporting page has just loaded most of these files, so revalidate them instead
+  // of downloading them again; the hashes still decide what is stored.
+  if (!(await shellIndex()) && await networkServesRelease()) await storeShell(await verifiedShell('no-cache'));
+}
 async function restoreRecipes() {
   const data = await caches.open(DATA);
   if (await data.match(RECIPE_URL)) return;
@@ -149,20 +155,21 @@ async function restoreRecipes() {
 function repairOfflineCopy() {
   // Cache Storage can be deleted while this worker stays active: filtering software
   // that injects code into service workers does this, and so can browser tools.
-  // Restore the shell only while the network still serves this exact release.
+  // The shell and the recipes are restored independently, so one failing keeps the other.
   offlineRepair ||= (async () => {
     try {
-      if (!(await shellIndex()) && await networkServesRelease()) await storeShell(await verifiedShell());
-      await restoreRecipes();
-    } catch (error) { console.warn('Recipe Book could not restore its offline copy:', error); }
-    finally { offlineRepair = null; }
+      for (const result of await Promise.allSettled([restoreShell(), restoreRecipes()])) {
+        if (result.status === 'rejected') console.warn('Recipe Book could not restore its offline copy:', result.reason);
+      }
+    } finally { offlineRepair = null; }
   })();
   return offlineRepair;
 }
 function activationSettled() {
   // Code injected ahead of this worker can delete caches inside its own activate
   // handler, after a client has already reported. Check once activation is over.
-  const worker = self.serviceWorker;
+  // Firefox lacks self.serviceWorker; while this worker activates it is registration.active.
+  const worker = self.serviceWorker ?? self.registration.active;
   if (!worker || ['activated', 'redundant'].includes(worker.state)) return Promise.resolve();
   return new Promise((resolve) => worker.addEventListener('statechange', () => {
     if (['activated', 'redundant'].includes(worker.state)) resolve();
@@ -192,13 +199,16 @@ async function recipeResponse(request) {
   const cached = await cache.match(RECIPE_URL);
   return await validRecipes(cached) ? cached : new Response('Recipes unavailable offline.', { status: 503 });
 }
-async function navigationResponse(event) {
+async function navigationResponse(request) {
   const cached = await shellIndex();
   if (cached) return cached;
-  // Without its offline copy this worker must not fail every page load. The network
-  // document and its assets belong to the same deployment, so load them together.
-  event.waitUntil(repairOfflineCopy());
-  return fetch(event.request);
+  // Without its offline copy this worker must not fail every page load. The page's
+  // release report restores the copy once the page has loaded its own files.
+  try { return await fetch(request); }
+  catch {
+    // Say why instead of the browser's generic ERR_FAILED page.
+    return new Response('Recipe Book is offline and this browser no longer has its saved copy. Reconnect and refresh.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+  }
 }
 async function shellResponse(request, clientId) {
   const url = new URL(request.url); url.search = ''; url.hash = '';
@@ -228,6 +238,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== new URL(SCOPE).origin || !url.pathname.startsWith(new URL(SCOPE).pathname)) return;
   if (url.pathname === new URL(RECIPE_URL).pathname) event.respondWith(recipeResponse(request));
-  else if (request.mode === 'navigate') event.respondWith(navigationResponse(event));
+  else if (request.mode === 'navigate') event.respondWith(navigationResponse(request));
   else if (ASSETS.has(`${url.origin}${url.pathname}`) || url.pathname.startsWith(new URL('assets/', SCOPE).pathname)) event.respondWith(shellResponse(request, event.clientId));
 });

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "release": "2b74c3ac35081ea5c9f46203",
-  "version": "20261212-1",
-  "sourceCommit": "ee3e361585fc7eb07bc2d664b497d8a59bfee5f5",
+  "release": "acd09d752d492192162da219",
+  "version": "20261213-1",
+  "sourceCommit": "5cd9a43715ab8e06ae7936591839f6462c985fb6",
   "base": "/recipe-book/",
   "shell": [
     {
@@ -12,7 +12,7 @@
     },
     {
       "path": "404.html",
-      "sha256": "c44899d2ad76037e890c9b04e636b194ba1c670c5f3250602dada566bdf2f35f",
+      "sha256": "ec23705c04f22b4087f4bec5531d110cd0dc78a1978cfaf199137346b921efa7",
       "bytes": 4652
     },
     {
@@ -42,7 +42,7 @@
     },
     {
       "path": "build-info.json",
-      "sha256": "c2c8ff0be64a8a5189a4905510dcd50c5d2705e6c9d0fdd7f9f176816bee75b3",
+      "sha256": "dc0c6b62120e9e5d83a5d6224def9312fd4bdc521f056e821cda4350977a5fee",
       "bytes": 369
     },
     {
@@ -52,7 +52,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "c44899d2ad76037e890c9b04e636b194ba1c670c5f3250602dada566bdf2f35f",
+      "sha256": "ec23705c04f22b4087f4bec5531d110cd0dc78a1978cfaf199137346b921efa7",
       "bytes": 4652
     },
     {
@@ -74,7 +74,7 @@
     },
     {
       "path": "404.html",
-      "sha256": "c44899d2ad76037e890c9b04e636b194ba1c670c5f3250602dada566bdf2f35f",
+      "sha256": "ec23705c04f22b4087f4bec5531d110cd0dc78a1978cfaf199137346b921efa7",
       "bytes": 4652
     },
     {
@@ -104,7 +104,7 @@
     },
     {
       "path": "build-info.json",
-      "sha256": "c2c8ff0be64a8a5189a4905510dcd50c5d2705e6c9d0fdd7f9f176816bee75b3",
+      "sha256": "dc0c6b62120e9e5d83a5d6224def9312fd4bdc521f056e821cda4350977a5fee",
       "bytes": 369
     },
     {
@@ -119,7 +119,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "c44899d2ad76037e890c9b04e636b194ba1c670c5f3250602dada566bdf2f35f",
+      "sha256": "ec23705c04f22b4087f4bec5531d110cd0dc78a1978cfaf199137346b921efa7",
       "bytes": 4652
     },
     {
@@ -129,8 +129,8 @@
     },
     {
       "path": "sw.js",
-      "sha256": "c36a1f065244ddcce2007b9efe76969017b06f75947bd114e18a41ceb459e456",
-      "bytes": 20329
+      "sha256": "1f9a64cd7e8a8b0813f99b8666611e4b9a7eefca21e9ae952792f93272c0d98e",
+      "bytes": 21098
     },
     {
       "path": "theme-init.js",
@@ -138,5 +138,5 @@
       "bytes": 583
     }
   ],
-  "artifactHash": "6b36276e7736ef50000c6f579633e2c31c65b3865fd9cac691c19217156760cd"
+  "artifactHash": "fdec0f06f0374a4e451814f195c4eed1bf816ea8b1a508ec3a347385c1850269"
 }
