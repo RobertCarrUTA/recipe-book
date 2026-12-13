@@ -666,7 +666,52 @@ for (const action of ["Copy link", "Copy recipe", "Copy list"] as const) {
   });
 }
 
-test("a stale tab warns and cannot overwrite another tab’s saved favorite", async ({
+test("an idle tab follows another tab’s saved favorite and keeps both", async ({
+  page,
+  context,
+}) => {
+  await seed(page, data());
+  await page.goto("./");
+  await expect(
+    page.getByRole("searchbox", { name: "Search recipes" }),
+  ).toBeVisible();
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await expect(
+    other.getByRole("searchbox", { name: "Search recipes" }),
+  ).toBeVisible();
+  await page
+    .getByRole("searchbox", { name: "Search recipes" })
+    .fill(steak.title);
+  await page
+    .getByRole("button", { name: `Favorite ${steak.title}`, exact: true })
+    .click();
+  await expect
+    .poll(async () => JSON.parse((await readRaw(page))!).data.favoriteRecipeIds)
+    .toEqual({ [steak.id]: true });
+  await other
+    .getByRole("searchbox", { name: "Search recipes" })
+    .fill(steak.title);
+  await expect(
+    other.getByRole("button", {
+      name: `Unfavorite ${steak.title}`,
+      exact: true,
+    }),
+  ).toBeVisible();
+  await other
+    .getByRole("searchbox", { name: "Search recipes" })
+    .fill(burger.title);
+  await other
+    .getByRole("button", { name: `Favorite ${burger.title}`, exact: true })
+    .click();
+  await expect
+    .poll(async () => JSON.parse((await readRaw(page))!).data.favoriteRecipeIds)
+    .toEqual({ [steak.id]: true, [burger.id]: true });
+  await expect(other.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("a tab with unsaved changes warns and cannot overwrite another tab’s saved favorite", async ({
   page,
   context,
 }) => {
@@ -680,6 +725,15 @@ test("a stale tab warns and cannot overwrite another tab’s saved favorite", as
   await expect(
     stale.getByRole("searchbox", { name: "Search recipes" }),
   ).toBeVisible();
+  // The stale tab's save fails, so its favorite stays unsaved in that tab.
+  await denySnapshotWrites(stale);
+  await stale
+    .getByRole("searchbox", { name: "Search recipes" })
+    .fill(burger.title);
+  await stale
+    .getByRole("button", { name: `Favorite ${burger.title}`, exact: true })
+    .click();
+  await expect(startupWarning(stale)).toBeVisible();
   await page
     .getByRole("searchbox", { name: "Search recipes" })
     .fill(steak.title);
@@ -692,12 +746,6 @@ test("a stale tab warns and cannot overwrite another tab’s saved favorite", as
   await expect
     .poll(async () => JSON.parse((await readRaw(page))!).data.favoriteRecipeIds)
     .toEqual({ [steak.id]: true });
-  await stale
-    .getByRole("searchbox", { name: "Search recipes" })
-    .fill(burger.title);
-  await stale
-    .getByRole("button", { name: `Favorite ${burger.title}`, exact: true })
-    .click();
   await settings(stale);
   expect((await downloadBackup(stale)).data.favoriteRecipeIds).toEqual({
     [burger.id]: true,
