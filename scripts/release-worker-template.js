@@ -10,7 +10,7 @@ const RELEASE_INFO = new URL('build-info.json', SCOPE).href;
 const ASSETS = new Map(RELEASE.shell.map((entry) => [new URL(entry.path, SCOPE).href, entry]));
 const HTML = new Set(['index.html', '404.html']);
 const clientReleases = new Map();
-let shellRepair = null;
+let offlineRepair = null;
 /*__RECIPE_VALIDATION__*/
 /*__LEGACY_RECOVERY__*/
 
@@ -66,19 +66,27 @@ async function networkServesRelease() {
   const response = await fetch(RELEASE_INFO, { cache: 'no-store', redirect: 'error' });
   return response.ok && !response.redirected && await digest(response) === entry.sha256;
 }
-function repairShell() {
-  // Cache Storage can be deleted while this worker stays active: filtering software
-  // that injects code into service workers does this, and so can browser tools.
-  // Restore the offline copy only while the network still serves this exact release.
-  shellRepair ||= (async () => {
-    try { if (await networkServesRelease()) await storeShell(await verifiedShell()); }
-    catch (error) { console.warn('Recipe Book could not restore its offline copy:', error); }
-    finally { shellRepair = null; }
-  })();
-  return shellRepair;
-}
 async function shellIndex() {
   return (await caches.open(SHELL)).match(INDEX);
+}
+async function restoreRecipes() {
+  const data = await caches.open(DATA);
+  if (await data.match(RECIPE_URL)) return;
+  const response = await fetch(RECIPE_URL, { cache: 'no-store' });
+  if (await validRecipes(response)) await data.put(RECIPE_URL, response);
+}
+function repairOfflineCopy() {
+  // Cache Storage can be deleted while this worker stays active: filtering software
+  // that injects code into service workers does this, and so can browser tools.
+  // Restore the shell only while the network still serves this exact release.
+  offlineRepair ||= (async () => {
+    try {
+      if (!(await shellIndex()) && await networkServesRelease()) await storeShell(await verifiedShell());
+      await restoreRecipes();
+    } catch (error) { console.warn('Recipe Book could not restore its offline copy:', error); }
+    finally { offlineRepair = null; }
+  })();
+  return offlineRepair;
 }
 function activationSettled() {
   // Code injected ahead of this worker can delete caches inside its own activate
@@ -89,9 +97,9 @@ function activationSettled() {
     if (['activated', 'redundant'].includes(worker.state)) resolve();
   }));
 }
-async function ensureShell() {
+async function ensureOfflineCopy() {
   await activationSettled();
-  if (!(await shellIndex())) await repairShell();
+  await repairOfflineCopy();
 }
 async function cleanupUnusedShells() {
   // An active older worker must never prune the complete waiting release.
@@ -118,7 +126,7 @@ async function navigationResponse(event) {
   if (cached) return cached;
   // Without its offline copy this worker must not fail every page load. The network
   // document and its assets belong to the same deployment, so load them together.
-  event.waitUntil(repairShell());
+  event.waitUntil(repairOfflineCopy());
   return fetch(event.request);
 }
 async function shellResponse(request, clientId) {
@@ -140,7 +148,7 @@ self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING' && event.source?.id) event.waitUntil(self.skipWaiting());
   if (event.data?.type === 'CLIENT_RELEASE' && event.source?.id && /^[a-f0-9]{24}$/.test(event.data.release)) {
     clientReleases.set(event.source.id, event.data.release);
-    event.waitUntil(Promise.all([cleanupUnusedShells(), ensureShell()]));
+    event.waitUntil(Promise.all([cleanupUnusedShells(), ensureOfflineCopy()]));
   }
 });
 self.addEventListener('fetch', (event) => {

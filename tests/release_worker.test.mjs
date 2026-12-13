@@ -156,18 +156,26 @@ test('another deployment on the network costs the repair one small request',asyn
   const withInfo={...config,shell:[...config.shell,{path:'build-info.json',sha256:sha256(info)}]};
   const h=harness(async input=>{const url=target(input);requests.push(url);return new Response(url.endsWith('build-info.json')?'{"release":"bbbbbbbbbbbbbbbbbbbbbbbb"}':'newer page');},withInfo);
   const visit=navigate(h,`${scope}`);await visit.settled();
-  assert.deepEqual(requests.sort(),[`${scope}`,`${scope}build-info.json`]);
+  assert.deepEqual(requests.filter(url=>!url.endsWith('recipes.json')).sort(),[`${scope}`,`${scope}build-info.json`]);
   const same=harness(async input=>{const url=target(input);return new Response(url.endsWith('build-info.json')?info:url.endsWith('.js')?'complete app':'network page');},withInfo);
   await navigate(same,`${scope}`).settled();
   assert.equal(await(await(await same.caches.open(`${prefix}shell-${release}`)).match(`${scope}build-info.json`)).text(),info);
 });
-test('a client report restores a deleted shell before the next offline visit',async()=>{
+test('a client report restores a deleted shell and recipes before the next offline visit',async()=>{
   const h=harness();
   const report=dispatch(h,'message',{data:{type:'CLIENT_RELEASE',release},source:{id:'tab'}});
   await report.settled();
   const shell=await h.caches.open(`${prefix}shell-${release}`);
   assert.equal(await(await shell.match(`${scope}index.html`)).text(),'complete shell');
   assert.equal(await(await shell.match(`${scope}assets/app-hash.js`)).text(),'complete app');
+  const data=await h.caches.open(`${prefix}recipes-schema1`);
+  assert.equal((await(await data.match(`${scope}data/recipes.json`)).json())[0].id,'chili');
+});
+test('repair never stores an invalid recipe collection',async()=>{
+  const h=harness(async input=>target(input).endsWith('recipes.json')?new Response('<html>portal</html>',{headers:{'content-type':'text/html'}}):new Response(target(input).endsWith('.js')?'complete app':'complete shell'));
+  await dispatch(h,'message',{data:{type:'CLIENT_RELEASE',release},source:{id:'tab'}}).settled();
+  assert.equal(await(await h.caches.open(`${prefix}recipes-schema1`)).match(`${scope}data/recipes.json`),undefined);
+  assert.equal(await(await(await h.caches.open(`${prefix}shell-${release}`)).match(`${scope}index.html`)).text(),'complete shell');
 });
 test('a client report during activation checks the shell after activation ends',async()=>{
   const h=harness();const changes=[];

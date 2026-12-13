@@ -97,7 +97,8 @@ a missing shell starts one shared repair. A report checks only after the worker
 finishes activating, because the injected prefix deletes caches during activation. The repair first checks the release's
 `build-info.json`, so another deployment costs one small request. It stores the
 release only when every network file matches its hash, with the HTML stored last,
-so another deployment's files are never cached as this release. While offline,
+so another deployment's files are never cached as this release. The same repair
+restores a missing recipe collection through the normal validation. While offline,
 a missing shell still needs a connection, as with eviction. AdGuard's settings
 were not changed.
 
