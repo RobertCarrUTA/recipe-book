@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   ChefHat,
@@ -20,15 +20,8 @@ import type { DayKey } from "../types";
 import "./kitchen.css";
 
 export function Planner() {
-  const {
-    state,
-    mutate,
-    planRemove,
-    cook,
-    notify,
-    navigate,
-    openRecipe,
-  } = useApp();
+  const { state, mutate, planRemove, cook, notify, navigate, openRecipe } =
+    useApp();
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmBuild, setConfirmBuild] = useState(false);
   const id = useId();
@@ -219,16 +212,20 @@ function DayPicker({
   // Choosing only selects. Windows browsers fire a change for every arrow key or
   // typed letter on a closed select, so adding needs its own explicit action.
   const [choice, setChoice] = useState("");
+  const select = useRef<HTMLSelectElement>(null);
   const ready = state.loadState === "ready";
-  const canAdd = ready && Boolean(choice) && !planned.includes(choice);
+  // A choice planned meanwhile (from a recipe or another tab) is no longer a choice.
+  const current = planned.includes(choice) ? "" : choice;
   return (
     <div className="kitchen-day-picker">
       <label htmlFor={inputId}>Add a recipe</label>
       <div className="kitchen-day-picker-row">
         <select
+          ref={select}
           id={inputId}
+          aria-label={`Add a recipe to ${dayLabel}`}
           className="field"
-          value={choice}
+          value={current}
           disabled={!ready}
           onChange={(event) => setChoice(event.target.value)}
         >
@@ -246,11 +243,13 @@ function DayPicker({
         </select>
         <button
           className="button quiet"
-          disabled={!canAdd}
+          disabled={!ready || !current}
           aria-label={`Add to ${dayLabel}`}
           onClick={() => {
-            planAdd(day, choice);
+            planAdd(day, current);
             setChoice("");
+            // Adding disables this button; keep the keyboard on the picker.
+            select.current?.focus();
           }}
         >
           Add

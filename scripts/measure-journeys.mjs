@@ -187,7 +187,8 @@ async function run(viewport, repeat) {
     await nav.getByRole('button', {name: viewport.label === 'desktop' ? 'Settings & data' : 'Settings', exact: true}).click();
     const themeLatency = await measure(page.getByRole('combobox', {name: 'Color theme', exact: true}), 'theme', {theme: 'light'});
     await nav.getByRole('button', {name: viewport.label === 'desktop' ? 'Weekly plan' : 'Plan', exact: true}).click();
-    await page.locator('.kitchen-plan-day').first().getByRole('combobox').selectOption(additionalRecipe.id);
+    await page.getByRole('combobox', {name: 'Add a recipe to Monday', exact: true}).selectOption(additionalRecipe.id);
+    await page.getByRole('button', {name: 'Add to Monday', exact: true}).click();
     await page.waitForFunction(({id, collection}) => {
       const data = JSON.parse(localStorage.getItem('offline_recipebook_state_snapshot')).data;
       return data.mealPlan.days.monday.includes(id) && data.ui.activeView === 'plan' && data.ui.theme === 'light' && data.ui.filters.collection?.[0] === collection;
