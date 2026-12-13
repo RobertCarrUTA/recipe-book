@@ -98,6 +98,10 @@
       "item": "cinnamon",
       "quantity": 0.5,
       "unit": "tbsp"
+    },
+    {
+      "item": "avocado oil",
+      "note": "for frying, about 2 inches in the pan"
     }
   ],
   "id": "sourdough-fried-peaches-with-creme-anglaise",
@@ -118,7 +122,8 @@
     "3 peaches",
     "2 tbsp flour",
     "1/2 cup granulated sugar",
-    "1/2 tbsp cinnamon"
+    "1/2 tbsp cinnamon",
+    "Avocado oil (or neutral oil of choice), for frying"
   ],
   "instructions": [
     "In a medium pot over medium heat, add the heavy cream and milk.",

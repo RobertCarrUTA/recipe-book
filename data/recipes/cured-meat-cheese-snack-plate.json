@@ -43,7 +43,8 @@
     },
     {
       "item": "yellow onion",
-      "quantity": 0.0625
+      "quantity": 0.0625,
+      "optional": true
     },
     {
       "item": "mayonnaise",
