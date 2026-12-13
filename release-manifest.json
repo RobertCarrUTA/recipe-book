@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "release": "05eae50ef801155f9b863fa0",
-  "version": "20261213-12",
-  "sourceCommit": "3a5b92af1b4f6311c58a66856be1ccbf806a90f4",
+  "release": "de17c3c25b764002215e49bd",
+  "version": "20261213-13",
+  "sourceCommit": "e53455ccab3dc4a78467ce1a71b3a0c2129c6175",
   "base": "/recipe-book/",
   "shell": [
     {
@@ -12,7 +12,7 @@
     },
     {
       "path": "404.html",
-      "sha256": "66eb89ef79ff1bb8c0ac8157bf55f14860907f383cbcd6599bc159339cb9dc74",
+      "sha256": "fa12ed2490dd04709ece63c12ad4670ce56947bfceb42fab735e75f5b7a7f873",
       "bytes": 4652
     },
     {
@@ -36,13 +36,13 @@
       "bytes": 35186
     },
     {
-      "path": "assets/index-dg6DJNmr.js",
-      "sha256": "2ba725bbfceaeb6860b545fad87308e80b996b48c66f6aa557ba00258248a7ed",
-      "bytes": 405641
+      "path": "assets/index-xkLyXeWK.js",
+      "sha256": "fe3ccb9cb8ad0c43b0f4e578b2c11f458780a30deb843b6c9d4e2460cfb975e5",
+      "bytes": 405709
     },
     {
       "path": "build-info.json",
-      "sha256": "521a06145bd07b2415bc7c0026bec56e0a312fb6f65e062cdae84ad16243ffea",
+      "sha256": "5cd401a7b6df52dcf9fd688f242ffb55abc9a1a9f889c03e00f57a3877784e96",
       "bytes": 370
     },
     {
@@ -52,7 +52,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "66eb89ef79ff1bb8c0ac8157bf55f14860907f383cbcd6599bc159339cb9dc74",
+      "sha256": "fa12ed2490dd04709ece63c12ad4670ce56947bfceb42fab735e75f5b7a7f873",
       "bytes": 4652
     },
     {
@@ -74,7 +74,7 @@
     },
     {
       "path": "404.html",
-      "sha256": "66eb89ef79ff1bb8c0ac8157bf55f14860907f383cbcd6599bc159339cb9dc74",
+      "sha256": "fa12ed2490dd04709ece63c12ad4670ce56947bfceb42fab735e75f5b7a7f873",
       "bytes": 4652
     },
     {
@@ -98,13 +98,13 @@
       "bytes": 35186
     },
     {
-      "path": "assets/index-dg6DJNmr.js",
-      "sha256": "2ba725bbfceaeb6860b545fad87308e80b996b48c66f6aa557ba00258248a7ed",
-      "bytes": 405641
+      "path": "assets/index-xkLyXeWK.js",
+      "sha256": "fe3ccb9cb8ad0c43b0f4e578b2c11f458780a30deb843b6c9d4e2460cfb975e5",
+      "bytes": 405709
     },
     {
       "path": "build-info.json",
-      "sha256": "521a06145bd07b2415bc7c0026bec56e0a312fb6f65e062cdae84ad16243ffea",
+      "sha256": "5cd401a7b6df52dcf9fd688f242ffb55abc9a1a9f889c03e00f57a3877784e96",
       "bytes": 370
     },
     {
@@ -119,7 +119,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "66eb89ef79ff1bb8c0ac8157bf55f14860907f383cbcd6599bc159339cb9dc74",
+      "sha256": "fa12ed2490dd04709ece63c12ad4670ce56947bfceb42fab735e75f5b7a7f873",
       "bytes": 4652
     },
     {
@@ -129,7 +129,7 @@
     },
     {
       "path": "sw.js",
-      "sha256": "4b545d47d023703c46ec62aa5c68bf7ed17ace8bc583da04f9fb2beec2108be7",
+      "sha256": "df5dfc4c05a7e994fb0780546b5ff2aff5f1b1ae1fc5f87d3ba6db45c39226f5",
       "bytes": 21099
     },
     {
@@ -138,5 +138,5 @@
       "bytes": 583
     }
   ],
-  "artifactHash": "a1ce616c511af80d37a42d8773fdc33b10095efa0b3219309d497ae07445dbf5"
+  "artifactHash": "4910b48ba0eb8c4b7dbb3222906d7a2a73dd4bfffd2a53302e11817585b68fdd"
 }
