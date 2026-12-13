@@ -6,6 +6,7 @@ import {
   recomputeGroceryState,
 } from "../js/grocery_model.js";
 import {
+  adoptPersistentState,
   restorePersistentState,
   savePersistentState,
   getPersistentStateStatus,
@@ -26,6 +27,15 @@ export function normalizeRecipes(raw: unknown): Recipe[] {
 }
 export function restoreState(): DurableState {
   const saved = restorePersistentState();
+  return {
+    runtime: createRecipeRuntimeState(saved) as Runtime,
+    mealPlan: saved.mealPlan as MealPlan,
+    ui: saved.ui as UiState,
+  };
+}
+export function adoptSavedState(): DurableState | null {
+  const saved = adoptPersistentState();
+  if (!saved) return null;
   return {
     runtime: createRecipeRuntimeState(saved) as Runtime,
     mealPlan: saved.mealPlan as MealPlan,

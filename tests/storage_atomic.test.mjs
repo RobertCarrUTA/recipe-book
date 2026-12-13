@@ -83,6 +83,27 @@ test("a stale tab cannot overwrite a newer snapshot", () => {
   assert.equal(savePersistentState(state("refreshed"), first), true);
 });
 
+test("an idle tab adopts another tab's valid snapshot without writing", () => {
+  const first = memoryStorage();
+  const second = { getItem: first.getItem.bind(first), setItem: first.setItem.bind(first), removeItem: first.removeItem.bind(first) };
+  restorePersistentState(first);
+  restorePersistentState(second);
+  assert.equal(savePersistentState(state("newer"), second), true);
+  const writes = first.writes.length;
+  assert.deepEqual(persistence.adoptPersistentState(first).selectedRecipeIds, { newer: true });
+  assert.equal(first.writes.length, writes);
+  assert.equal(savePersistentState(state("adopted"), first), true);
+});
+
+test("adoption refuses missing, corrupt and future snapshots and keeps them", () => {
+  for (const raw of [null, '{broken', '{"storageVersion":999,"data":{}}']) {
+    const storage = memoryStorage(raw === null ? {} : { [storageKeys.snapshot]: raw });
+    assert.equal(persistence.adoptPersistentState(storage), null);
+    assert.deepEqual(storage.writes, []);
+    assert.equal(storage.getItem(storageKeys.snapshot), raw);
+  }
+});
+
 test("future and malformed snapshots are preserved rather than overwritten", () => {
   for (const raw of ['{"storageVersion":999,"data":{}}', '{broken']) {
     const storage = memoryStorage({ [storageKeys.snapshot]: raw });

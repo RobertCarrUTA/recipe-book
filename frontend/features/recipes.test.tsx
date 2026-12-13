@@ -150,11 +150,29 @@ it("does not turn cross-tab theme changes into data conflicts", () => {
     ),
   );
   expect(store.getSnapshot().persistenceError).toBe("");
+  // An idle tab follows another tab's save.
+  const snapshotChanged = () =>
+    act(() =>
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: storageKeys.snapshot,
+          newValue: localStorage.getItem(storageKeys.snapshot),
+        }),
+      ),
+    );
+  snapshotChanged();
+  expect(store.getSnapshot().persistenceError).toBe("");
+  // Unsaved changes here are never silently replaced.
+  act(() => store.setUi({ recipeSearch: "pending" }));
+  snapshotChanged();
+  expect(store.getSnapshot().persistenceError).toMatch(/another tab/);
+});
+it("warns when another tab changes the storage version", () => {
   act(() =>
     window.dispatchEvent(
       new StorageEvent("storage", {
-        key: storageKeys.snapshot,
-        newValue: "changed",
+        key: storageKeys.version,
+        newValue: "99",
       }),
     ),
   );

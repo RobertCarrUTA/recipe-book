@@ -30,9 +30,9 @@ Export reads the current in-memory state, including the latest search before its
 
 ## Tabs, save failures and recovery
 
-The store updates UI immediately and schedules persistence after 180 ms; it flushes on page hide/hidden visibility. A save failure keeps unsaved state in that tab and presents a backup action. Snapshot/version storage events warn when another tab changes durable state. The storage layer compares the last observed serialized snapshot with the current bytes and refuses a stale write.
+The store updates UI immediately and schedules persistence after 180 ms; it flushes on page hide/hidden visibility. A save failure keeps unsaved state in that tab and presents a backup action. When another tab saves, a tab with no unsaved changes adopts that valid snapshot as its new baseline: it takes the saved personal data and preferences but keeps its own view, search, sort and filters, so browsing, searching or changing the theme in one tab never blocks saving in another. Adoption only reads; it never migrates, repairs or writes. A tab with unsaved changes, a storage-version change, cleared storage or an invalid snapshot still warns. The storage layer compares the last observed serialized snapshot with the current bytes and refuses a stale write.
 
-This is **not transactional multi-tab synchronization**. There is no lock, compare-and-swap primitive, automatic merge or conflict history. Two tabs that both pass the byte check before either writes can still race; the last complete snapshot wins. Theme has its own preference key and does not trigger a personal-data conflict. Prefer one editing tab; if a conflict appears, export any unsaved work before reloading to read the latest durable state.
+This is **not transactional multi-tab synchronization**. There is no lock, compare-and-swap primitive, automatic merge or conflict history. Two tabs that both pass the byte check before either writes can still race; the last complete snapshot wins. Prefer one editing tab; if a conflict appears, export any unsaved work before reloading to read the latest durable state.
 
 | Situation | Safe next step |
 | --- | --- |

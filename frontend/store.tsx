@@ -311,7 +311,43 @@ export function createAppStore() {
   const onHidden = () => {
     if (document.visibilityState === "hidden") flush();
   };
+  // View, search, sort and filters belong to the tab showing them.
+  const tabUiKeys = [
+    "activeView",
+    "mobileView",
+    "recipeSearch",
+    "recipeSort",
+    "filters",
+    "showFavoriteRecipesOnly",
+    "showSelectedRecipesOnly",
+    "grocerySearchSuffix",
+  ] as const;
+  function followOtherTab() {
+    // Another tab saved. A tab without unsaved changes adopts that save, so
+    // browsing or changing the theme in one tab never blocks saving in another.
+    const saved = domain.adoptSavedState();
+    if (!saved) return false;
+    const { runtime, mealPlan } = saved;
+    if (state.loadState === "ready") {
+      domain.pruneRecipeRuntimeState(runtime, state.recipes);
+      domain.pruneMealPlanForRecipes(mealPlan, state.recipes);
+      domain.recompute(runtime, state.recipes);
+    }
+    const ui: UiState = { ...saved.ui };
+    for (const key of tabUiKeys) {
+      if (state.ui[key] === undefined) delete ui[key];
+      else Object.assign(ui, { [key]: state.ui[key] });
+    }
+    patch({ runtime, mealPlan, ui, persistenceError: "" });
+    return true;
+  }
   const onStorage = (event: StorageEvent) => {
+    if (
+      event.key === "offline_recipebook_state_snapshot" &&
+      !dirty &&
+      followOtherTab()
+    )
+      return;
     if (
       event.key === null ||
       event.key === "offline_recipebook_state_snapshot" ||
