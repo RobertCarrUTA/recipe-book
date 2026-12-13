@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAppStore, type AppStore } from "./store";
 import { normalizeRecipes } from "./domain";
-import { storageKeys } from "../js/storage.js";
+import { storageKeys, currentStorageVersion } from "../js/storage.js";
 
 const soup = {
   id: "bean-soup",
@@ -159,12 +159,15 @@ describe("two open tabs", () => {
       },
     };
   };
-  const tellHere = (oldValue: string | null) =>
+  const tellHere = (
+    oldValue: string | null,
+    newValue = localStorage.getItem(storageKeys.snapshot),
+  ) =>
     window.dispatchEvent(
       new StorageEvent("storage", {
         key: storageKeys.snapshot,
         oldValue,
-        newValue: localStorage.getItem(storageKeys.snapshot),
+        newValue,
       }),
     );
   function openTabs(prepareHere?: (here: AppStore) => void) {
@@ -184,6 +187,7 @@ describe("two open tabs", () => {
     };
     const openOther = () => {
       const other = inOther(() => createAppStore());
+      stores.push(other);
       other.patch({ recipes, loadState: "ready" });
       return other;
     };
@@ -200,7 +204,19 @@ describe("two open tabs", () => {
       });
       tellHere(oldValue);
     };
-    return { here, inOther, openOther, saveInOther };
+    // Saves through the other tab's handle without telling this tab yet.
+    const saveQuietly = (
+      other: AppStore,
+      change: (other: AppStore) => void,
+    ) => {
+      const oldValue = localStorage.getItem(storageKeys.snapshot);
+      inOther(() => {
+        change(other);
+        expect(other.flush()).toBe(true);
+      });
+      return { oldValue, newValue: localStorage.getItem(storageKeys.snapshot) };
+    };
+    return { here, inOther, openOther, saveInOther, saveQuietly };
   }
   it.each([
     ["switching views", (other: AppStore) => other.navigate("plan")],
@@ -288,6 +304,67 @@ describe("two open tabs", () => {
       "bean-soup": true,
     });
     expect(here.getSnapshot().persistenceError).toMatch(/another tab/);
+  });
+  it("follows late events in order, each bringing only the save it describes", () => {
+    const { here, openOther, saveQuietly } = openTabs();
+    const other = openOther();
+    const first = saveQuietly(other, (tab) =>
+      tab.setFavorite(recipes[1], true),
+    );
+    const second = saveQuietly(other, (tab) =>
+      tab.setFavorite(recipes[0], true),
+    );
+    tellHere(first.oldValue, first.newValue);
+    expect(here.getSnapshot().runtime.favoriteRecipeIds).toEqual({
+      "rice-bowl": true,
+    });
+    tellHere(second.oldValue, second.newValue);
+    expect(here.getSnapshot().persistenceError).toBe("");
+    expect(here.getSnapshot().runtime.favoriteRecipeIds).toEqual({
+      "rice-bowl": true,
+      "bean-soup": true,
+    });
+  });
+  it("a late save event never brings in a snapshot written after storage was cleared", () => {
+    const { here, inOther, openOther, saveQuietly } = openTabs();
+    const other = openOther();
+    const save = saveQuietly(other, (tab) => tab.setFavorite(recipes[1], true));
+    inOther(() => localStorage.clear());
+    const fresh = openOther();
+    inOther(() => fresh.dispose());
+    tellHere(save.oldValue, save.newValue);
+    window.dispatchEvent(new StorageEvent("storage", { key: null }));
+    tellHere(null);
+    expect(here.getSnapshot().runtime.favoriteRecipeIds).toEqual({
+      "rice-bowl": true,
+    });
+    expect(here.getSnapshot().persistenceError).toMatch(/another tab/);
+  });
+  it("ignores a new tab rewriting the current storage version", () => {
+    const { here } = openTabs();
+    window.dispatchEvent(
+      new StorageEvent("storage", {
+        key: storageKeys.version,
+        oldValue: null,
+        newValue: String(currentStorageVersion),
+      }),
+    );
+    expect(here.getSnapshot().persistenceError).toBe("");
+  });
+  it("resumes following after this tab's own save succeeds", () => {
+    const { here, saveInOther } = openTabs();
+    // An event this tab cannot match pauses following without changing storage.
+    tellHere("unknown", localStorage.getItem(storageKeys.snapshot));
+    expect(here.getSnapshot().persistenceError).toMatch(/another tab/);
+    here.setFavorite(recipes[0], true);
+    vi.advanceTimersByTime(200);
+    expect(here.getSnapshot().persistenceError).toBe("");
+    saveInOther((other) => other.setFavorite(recipes[1], true));
+    expect(here.getSnapshot().persistenceError).toBe("");
+    expect(here.getSnapshot().runtime.favoriteRecipeIds).toEqual({
+      "bean-soup": true,
+      "rice-bowl": true,
+    });
   });
   it("does not follow a save that replaced a snapshot this tab never saw", () => {
     const { here, inOther, openOther, saveInOther } = openTabs();

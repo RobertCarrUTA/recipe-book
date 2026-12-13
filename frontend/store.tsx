@@ -105,7 +105,8 @@ export function createAppStore() {
     clearTimeout(saveTimer);
     if (!dirty) return true;
     const saved = domain.persistState(state);
-    if (saved) dirty = personalDirty = false;
+    // A successful save proves this tab's copy is the saved state again.
+    if (saved) dirty = personalDirty = followPaused = false;
     patch({
       persistenceError: saved
         ? ""
@@ -331,10 +332,10 @@ export function createAppStore() {
   const onHidden = () => {
     if (document.visibilityState === "hidden") flush();
   };
-  function followOtherTab(previousRaw: string | null) {
+  function followOtherTab(previousRaw: string | null, nextRaw: string | null) {
     // Another tab saved. A tab without unsaved personal changes adopts that save,
     // so browsing or changing the theme in one tab never blocks saving in another.
-    const saved = domain.adoptSavedState(previousRaw);
+    const saved = domain.adoptSavedState(previousRaw, nextRaw);
     if (!saved) return false;
     const { runtime, mealPlan } = saved;
     // Never prune here: this tab's catalog may be older than the other tab's, and
@@ -355,11 +356,17 @@ export function createAppStore() {
       event.key !== "offline_recipebook_storage_version"
     )
       return;
+    // A new tab writing the current version marker changes nothing.
+    if (
+      event.key === "offline_recipebook_storage_version" &&
+      event.newValue === String(domain.currentStorageVersion)
+    )
+      return;
     if (
       event.key === "offline_recipebook_state_snapshot" &&
       !followPaused &&
       !personalDirty &&
-      followOtherTab(event.oldValue)
+      followOtherTab(event.oldValue, event.newValue)
     )
       return;
     followPaused = true;

@@ -10,6 +10,7 @@ import {
   restorePersistentState,
   savePersistentState,
   getPersistentStateStatus,
+  currentStorageVersion,
 } from "../js/storage.js";
 import type { Recipe, Runtime, DurableState, UiState, MealPlan } from "./types";
 
@@ -35,8 +36,9 @@ export function restoreState(): DurableState {
 }
 export function adoptSavedState(
   previousRaw: string | null,
+  nextRaw: string | null,
 ): DurableState | null {
-  const saved = adoptPersistentState(undefined, previousRaw);
+  const saved = adoptPersistentState(previousRaw, nextRaw);
   if (!saved) return null;
   return {
     runtime: createRecipeRuntimeState(saved) as Runtime,
@@ -47,7 +49,7 @@ export function adoptSavedState(
 export function persistState(state: DurableState): boolean {
   return savePersistentState(state);
 }
-export { getPersistentStateStatus };
+export { getPersistentStateStatus, currentStorageVersion };
 export function recompute(runtime: Runtime, recipes: Recipe[]) {
   recomputeGroceryState(runtime, recipes);
 }
