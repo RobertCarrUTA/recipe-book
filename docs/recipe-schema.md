@@ -205,7 +205,7 @@ Every entry should use `item` as the canonical shopping label:
 | `marker` | string | Non-quantity marker when an exact amount is unavailable. |
 | `original` | string | Optional original source wording retained for detail. |
 
-The parser accepts compatibility aliases such as `name`, `amount`, and `units`, but new source data should use the canonical field names in the table.
+The runtime parser still accepts compatibility aliases such as `name`, `amount`, and `units` (for example in older imported data), but the recipe build rejects them in `data/recipes/` source files: use the canonical field names in the table.
 
 ### Quantities
 

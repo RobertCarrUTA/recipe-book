@@ -47,4 +47,7 @@ test("recipe ids must fit what recipe links can open", () => {
   const long = Array.from({ length: 33 }, () => "long").join("-");
   assert.ok(long.length > 160);
   assert.throws(() => source(recipe({ id: long })), /longer than 160/);
+  const longest = `${"a".repeat(159)}b`;
+  assert.equal(longest.length, 160);
+  assert.doesNotThrow(() => source(recipe({ id: longest })));
 });
