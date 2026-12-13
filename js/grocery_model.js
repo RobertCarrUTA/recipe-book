@@ -239,21 +239,30 @@ function chooseDisplayNames(runtimeState) {
         counts.set(display, (counts.get(display) || 0) + count);
       });
     });
-    const [best] = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    // Ties prefer the line's own plain name, then alphabetical order.
+    const own = (display) => (display.toLowerCase() === key.toLowerCase() ? 0 : 1);
+    const [best] = [...counts].sort((a, b) => b[1] - a[1] || own(a[0]) - own(b[0]) || a[0].localeCompare(b[0]));
     names[key] = best ? best[0] : key;
   });
-  // Two lines never share a name: the line whose own key is that name keeps it.
-  const keysByName = new Map();
-  Object.entries(names).forEach(([key, name]) => {
-    const lower = name.toLowerCase();
-    keysByName.set(lower, [...(keysByName.get(lower) || []), key]);
-  });
-  keysByName.forEach((keys, lower) => {
-    if (keys.length < 2) return;
-    keys.forEach((key) => {
-      if (key.toLowerCase() !== lower) names[key] = key;
+  // Two lines never share a name: the line whose own key is that name keeps it and
+  // the others fall back to their keys, repeated until no names collide.
+  for (let changed = true; changed; ) {
+    changed = false;
+    const keysByName = new Map();
+    Object.entries(names).forEach(([key, name]) => {
+      const lower = name.toLowerCase();
+      keysByName.set(lower, [...(keysByName.get(lower) || []), key]);
     });
-  });
+    keysByName.forEach((keys, lower) => {
+      if (keys.length < 2) return;
+      keys.forEach((key) => {
+        if (key.toLowerCase() !== lower && names[key] !== key) {
+          names[key] = key;
+          changed = true;
+        }
+      });
+    });
+  }
   Object.assign(runtimeState.displayNamesByKey, names);
 }
 

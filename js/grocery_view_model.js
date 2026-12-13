@@ -73,7 +73,7 @@ function shouldShowOptionalNote(sources) {
   return sources.every((source) => sourceHasNote(source, "optional"));
 }
 
-export function getDisplayNotes(notes, sources = []) {
+export function getDisplayNotes(notes, sources = [], displayName = "") {
   const hiddenNotes = new Set([
     "amount not specified",
     "as needed",
@@ -87,15 +87,26 @@ export function getDisplayNotes(notes, sources = []) {
     "to taste",
   ]);
 
-  // On a line merged from several recipes, a recipe's own note (such as its gram
-  // weight) would not match the combined amount; it stays on that recipe's detail.
+  // On a line merged from several recipes, a recipe's own total ("4.5 g total") no
+  // longer matches the combined amount; it stays on that recipe's detail. Other notes,
+  // such as can sizes, still help the shopper and stay on the line.
   const merged = Array.isArray(sources) && sources.length > 1;
-  return (notes || []).filter((note) => {
+  const shown = (notes || []).filter((note) => {
     const lower = String(note).toLowerCase();
     if (lower === "optional") return shouldShowOptionalNote(sources);
-    if (merged && !sources.every((source) => sourceHasNote(source, note))) return false;
+    if (merged && /\btotal\b/.test(lower) && !sources.every((source) => sourceHasNote(source, note))) return false;
     return !hiddenNotes.has(lower) && !/^juice of\b/.test(lower);
   });
+  // Name other products merged into this line, so none hides under the line's name.
+  const lineName = String(displayName || "").toLowerCase();
+  const others = [];
+  (sources || []).forEach((source) => {
+    Object.keys(source?.displayCounts || {}).forEach((display) => {
+      if (lineName && display.toLowerCase() !== lineName && !others.includes(display)) others.push(display);
+    });
+  });
+  if (others.length) shown.push(`includes ${others.join(", ")}`);
+  return shown;
 }
 
 export function getSourceDetailNotes(notes) {
