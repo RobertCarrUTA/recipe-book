@@ -201,3 +201,27 @@ test("editorial collections are assigned only to the fifteen individually review
     ]);
   }
 });
+
+test("real grocery lists read as kitchen measures at common multipliers and pairings", async () => {
+  const recipes = normalizeRecipeBook(await loadRawRecipes()).recipes;
+  const problems = new Set();
+  const check = (selection, multiplier) => {
+    const runtime = createRecipeRuntimeState({
+      recipeMultipliersById: Object.fromEntries(selection.map((recipe) => [recipe.id, multiplier])),
+    });
+    selectAllRecipes(runtime, selection);
+    Object.entries(runtime.grocery.totalsByKey).forEach(([key, totals]) => {
+      const text = formatTotalsForKey(totals, { canonicalKey: key });
+      const usText = text.split(" + ").filter((part) => !/\b(g|kg|ml|L)$/.test(part)).join(" + ");
+      if (/\d\.\d/.test(usText)) problems.add(`decimal: ${key} ${text}`);
+      if (/\+ 3 tsp\b/.test(text)) problems.add(`3 tsp not a tablespoon: ${key} ${text}`);
+      for (const [, low, high] of text.matchAll(/(\d+(?: \d+\/\d+)?|\d+\/\d+)-(\d+(?: \d+\/\d+)?|\d+\/\d+)/g)) {
+        if (low === high) problems.add(`range with equal ends: ${key} ${text}`);
+      }
+      if (/(?:^|\+ )(?:1|\d\/\d) (?:cups|tbsps|items)\b/.test(text)) problems.add(`plural for one or less: ${key} ${text}`);
+    });
+  };
+  for (const multiplier of [1, 1.5, 2, 3]) recipes.forEach((recipe) => check([recipe], multiplier));
+  recipes.forEach((recipe, index) => check([recipe, recipes[(index + 1) % recipes.length]], 1));
+  assert.deepEqual([...problems], []);
+});

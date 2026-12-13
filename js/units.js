@@ -127,13 +127,10 @@ export function formatRange(rangeValue, { metric = false } = {}) {
     return `${whole} ${fractionMatch[1]}`;
   }
 
-  const minRounded = roundForDisplay(min);
-  const maxRounded = roundForDisplay(max);
-
-  if (Math.abs(minRounded - maxRounded) < 1e-9) {
-    return formatQuantity(minRounded);
-  }
-  return `${formatQuantity(minRounded)}-${formatQuantity(maxRounded)}`;
+  // Two ends that read the same are one amount ("1 1/2", never "1 1/2-1 1/2").
+  const minText = formatQuantity(min);
+  const maxText = formatQuantity(max);
+  return minText === maxText ? minText : `${minText}-${maxText}`;
 }
 
 export function formatScaledRange(rangeValue, divisor) {
@@ -227,78 +224,101 @@ export function formatTotalsForKey(totals, options = {}) {
     return countLabelsByKey[key] || unitLabels.item;
   }
 
-  function labelUnit(unit, rangeValue) {
+  // Singular or plural follows the amount as displayed: "1 cup", "7/8 cup", "1-2 cups".
+  function labelUnit(unit, amountText) {
     const labels = labelsForUnit(unit);
     if (!labels) return unit;
-
-    if (
-      Math.abs(rangeValue.min - rangeValue.max) < 1e-9 &&
-      rangeValue.min > 0 &&
-      rangeValue.min <= 1
-    ) {
-      return labels[0];
-    }
-    return labels[1];
+    if (amountText.includes("-")) return labels[1];
+    const shown = amountText.split(" ").reduce((sum, part) => {
+      const [numerator, denominator] = part.split("/");
+      return sum + (denominator ? Number(numerator) / Number(denominator) : Number(numerator));
+    }, 0);
+    return shown > 0 && shown <= 1 ? labels[0] : labels[1];
   }
 
   function formatUnitAmount(unit, rangeValue) {
-    return `${formatRange(rangeValue)} ${labelUnit(unit, rangeValue)}`;
+    const text = formatRange(rangeValue);
+    return `${text} ${labelUnit(unit, text)}`;
   }
 
   function formatMetric(unit, rangeValue) {
-    return `${formatRange(rangeValue, { metric: true })} ${labelUnit(unit, rangeValue)}`;
+    const text = formatRange(rangeValue, { metric: true });
+    return `${text} ${labelUnit(unit, text)}`;
   }
 
-  // Amounts measured as in a kitchen: the largest unit whose amount is a whole number
-  // or common fraction (5 tbsp, not 0.31 cup), otherwise cups or pounds plus the rest.
-  const isWholeOrFraction = (value, fractions) => {
-    const part = Math.round((value - Math.floor(value + 1e-9)) * 48) / 48;
-    return part < 1e-9 || fractions.some((fraction) => Math.abs(part - fraction) < 1e-9);
-  };
-  const cupFractions = [1 / 8, 1 / 6, 1 / 4, 1 / 3, 3 / 8, 1 / 2, 5 / 8, 2 / 3, 3 / 4, 5 / 6, 7 / 8];
-  const tbspFractions = [1 / 2];
-  const tspFractions = [1 / 8, 1 / 4, 3 / 8, 1 / 2, 5 / 8, 3 / 4, 7 / 8];
-  const scaled = (rangeValue, size) => ({ min: rangeValue.min / size, max: rangeValue.max / size });
-  const fits = (rangeValue, size, fractions) =>
-    isWholeOrFraction(rangeValue.min / size, fractions) && isWholeOrFraction(rangeValue.max / size, fractions);
+  // Kitchen measures are counted in whole eighths of a teaspoon (a sixteenth below an
+  // eighth) and whole eighths of an ounce, so float leftovers from authored decimals
+  // such as 0.333333 cup never turn 1 cup into "3/4 cup + 3 tbsp + 3 tsp".
+  const tspEighths = (tsp) => (tsp > 0 && tsp < 3 / 32 ? 0.5 : Math.round(tsp * 8));
+  const CUP = 384;
+  const QUARTER_CUP = 96;
+  const THIRD_CUP = 128;
+  const TBSP = 24;
+  const TSP = 8;
+  // Cups in eighths, thirds or sixths; tablespoons in halves.
+  const cupFits = (eighths) => eighths >= QUARTER_CUP && (eighths % 48 === 0 || eighths % 64 === 0);
+  // Up to 8 tablespoons (half a cup); past that, cups plus the rest read better.
+  const tbspFits = (eighths) => eighths >= TBSP && eighths <= 8 * TBSP && eighths % 12 === 0;
+
+  function composeVolume(eighths) {
+    const compose = (cupStep) => {
+      const parts = [];
+      let rest = eighths;
+      const cups = Math.floor(rest / cupStep) * cupStep;
+      if (cups) parts.push(["cup", cups / CUP]);
+      rest -= cups;
+      const tablespoons = Math.floor(rest / TBSP);
+      if (tablespoons) parts.push(["tbsp", tablespoons]);
+      rest -= tablespoons * TBSP;
+      if (rest) parts.push(["tsp", rest / TSP]);
+      return parts;
+    };
+    // Quarter or third cups, whichever needs fewer parts (1/3 cup + 2 tbsp, not
+    // 1/4 cup + 3 tbsp + 1 tsp).
+    const quarters = compose(QUARTER_CUP);
+    const thirds = compose(THIRD_CUP);
+    return (thirds.length < quarters.length ? thirds : quarters)
+      .map(([unit, value]) => formatUnitAmount(unit, { min: value, max: value }))
+      .join(" + ");
+  }
 
   function formatVolume(rangeValue) {
-    const { min, max } = rangeValue;
-    if (min >= 12 && fits(rangeValue, 48, cupFractions)) return formatUnitAmount("cup", scaled(rangeValue, 48));
-    if (min >= 3 && max < 48 && fits(rangeValue, 3, tbspFractions)) return formatUnitAmount("tbsp", scaled(rangeValue, 3));
-    if (max < 12 && fits(rangeValue, 1, tspFractions)) return formatUnitAmount("tsp", rangeValue);
-    if (min !== max) {
-      // A range keeps one unit, rounded to the nearest kitchen fraction.
-      if (min >= 12) return formatUnitAmount("cup", scaled(rangeValue, 48));
-      if (max >= 3) return formatUnitAmount("tbsp", scaled(rangeValue, 3));
-      return formatUnitAmount("tsp", rangeValue);
+    const min = tspEighths(rangeValue.min);
+    const max = tspEighths(rangeValue.max);
+    const range = (size) => ({ min: min / size, max: max / size });
+    if (min === max) {
+      if (cupFits(min)) return formatUnitAmount("cup", range(CUP));
+      if (tbspFits(min)) return formatUnitAmount("tbsp", range(TBSP));
+      // Small amounts read best in teaspoons ("3 1/4 tsp"); larger ones split
+      // into tablespoons and teaspoons ("3 tbsp + 2 1/4 tsp").
+      if (min < 2 * TBSP) return formatUnitAmount("tsp", range(TSP));
+      return composeVolume(min);
     }
-    const parts = [];
-    let rest = min;
-    if (rest >= 12) {
-      const quarterCups = Math.floor(rest / 12 + 1e-9);
-      parts.push(formatUnitAmount("cup", { min: quarterCups / 4, max: quarterCups / 4 }));
-      rest -= quarterCups * 12;
-    }
-    if (rest >= 3 - 1e-9) {
-      const tablespoons = Math.floor(rest / 3 + 1e-9);
-      parts.push(formatUnitAmount("tbsp", { min: tablespoons, max: tablespoons }));
-      rest -= tablespoons * 3;
-    }
-    // Measuring spoons come in eighths of a teaspoon.
-    const teaspoons = rest < 3 / 32 ? (rest > 1e-6 ? 1 / 16 : 0) : Math.round(rest * 8) / 8;
-    if (teaspoons > 0) parts.push(formatUnitAmount("tsp", { min: teaspoons, max: teaspoons }));
-    return parts.join(" + ") || formatUnitAmount("tsp", { min: 0, max: 0 });
+    // A range keeps one unit for both ends.
+    if (cupFits(min) && cupFits(max)) return formatUnitAmount("cup", range(CUP));
+    if (tbspFits(min) && tbspFits(max)) return formatUnitAmount("tbsp", range(TBSP));
+    if (max < TBSP) return formatUnitAmount("tsp", range(TSP));
+    if (min >= QUARTER_CUP) return formatUnitAmount("cup", range(CUP));
+    return formatUnitAmount("tbsp", { min: Math.round(min / 12) / 2, max: Math.round(max / 12) / 2 });
   }
 
   function formatWeight(rangeValue) {
-    const { min, max } = rangeValue;
-    const quarters = [1 / 4, 1 / 2, 3 / 4];
-    if (min >= 16 && fits(rangeValue, 16, quarters)) return formatUnitAmount("lb", scaled(rangeValue, 16));
-    if (max < 16 || min !== max) return formatUnitAmount(max >= 16 && min >= 16 ? "lb" : "oz", max >= 16 && min >= 16 ? scaled(rangeValue, 16) : rangeValue);
-    const pounds = Math.floor(min / 16 + 1e-9);
-    const ounces = min - pounds * 16;
-    return `${formatUnitAmount("lb", { min: pounds, max: pounds })} ${formatUnitAmount("oz", { min: ounces, max: ounces })}`;
+    const LB = 128;
+    const eighths = (oz) => Math.max(1, Math.round(oz * 8));
+    const min = eighths(rangeValue.min);
+    const max = eighths(rangeValue.max);
+    const lbFits = (value) => value >= LB && value % 32 === 0;
+    const range = (size) => ({ min: min / size, max: max / size });
+    if (min === max) {
+      if (lbFits(min)) return formatUnitAmount("lb", range(LB));
+      if (min < LB) return formatUnitAmount("oz", range(8));
+      const pounds = Math.floor(min / LB);
+      const ounces = (min % LB) / 8;
+      return `${formatUnitAmount("lb", { min: pounds, max: pounds })} ${formatUnitAmount("oz", { min: ounces, max: ounces })}`;
+    }
+    if (lbFits(min) && lbFits(max)) return formatUnitAmount("lb", range(LB));
+    if (max < LB) return formatUnitAmount("oz", range(8));
+    return formatUnitAmount("lb", { min: Math.round(min / 32) / 4, max: Math.round(max / 32) / 4 });
   }
 
   function formatUnitRange(unit, rangeValue) {
