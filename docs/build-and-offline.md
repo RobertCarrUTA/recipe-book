@@ -84,6 +84,28 @@ release; unknown or suspended windows cause conservative retention. Installing
 and waiting releases also suspend pruning. A future
 worker activation or client report can complete deferred cleanup.
 
+The shell cache can disappear while its worker stays active. AdGuard's HTTPS
+filtering adds a "content-script service worker" prefix to every worker script.
+That prefix deletes every cache except its own when the worker activates and after
+AdGuard restarts. Browser storage tools can do the same. A worker that rejected
+navigation without its cache made the deployed site fail with `ERR_FAILED` on every
+reload until site data was cleared. Now, when the active release's HTML is missing,
+navigation loads from the network. Shell assets missing from every cached shell
+also use the network, and cached bytes always win. Each client release report,
+which every page sends once the app has started, runs one shared repair, and only
+after the worker finishes activating, because the injected prefix deletes caches
+during activation. Firefox has no `self.serviceWorker`, so the worker then waits
+on `registration.active`. The repair restores a missing shell and, independently,
+a missing recipe collection through the normal validation. For the shell it first
+checks the release's `build-info.json`, so while another deployment is live each
+report costs one small request instead of a download. It revalidates the files
+the page has just loaded rather than downloading them again, and stores the
+release only when every file matches its hash, HTML last, so neither another
+deployment's files nor a partial shell is cached as this release. While offline,
+a missing shell still needs a connection, as with eviction; navigation then
+answers with a 503 explanation instead of a network error. AdGuard's settings
+were not changed.
+
 The React `useOffline(flush)` hook registers only in a secure production context.
 It exposes `updateReady`, `updating`, `error`, and `refresh()`. A waiting worker
 stays waiting until the user chooses Refresh. The requesting tab flushes durable
@@ -161,6 +183,7 @@ Chromium against loopback servers. It covers `/` and `/recipe-book/`, direct
 navigation/back/reload, all shell entries, offline reload, explicit waiting-worker
 activation, multiple tabs, malformed recipe responses, interrupted installation,
 unavailable or invalid worker scripts alongside unavailable entry assets,
+caches deleted under an active worker and their verified repair,
 malformed structured grocery data, v7 snapshot retention during legacy fallback,
 and upgrades from actual Git objects `3117d47` and `aec6001`. It also stages and
 rebuilds an isolated Pages artifact fixture to prove byte-for-byte reproducibility
