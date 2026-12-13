@@ -15,10 +15,13 @@ import { fileURLToPath } from "node:url";
 
 const rootDir = fileURLToPath(new URL("..", import.meta.url));
 const testsDir = path.join(rootDir, "tests");
-// Browser tests and the runner's own fixtures are not part of the default run.
-const excludedDirectories = new Set([path.join(testsDir, "e2e"), path.join(testsDir, "fixtures")]);
+// Windows paths differ only in case when they name the same file.
+const pathKey = (file) => (process.platform === "win32" ? file.toLowerCase() : file);
+// Browser tests and the runner's own fixtures are skipped when a search reaches
+// them; a target inside them (as in the runner's own tests) still runs.
+const excludedDirectories = new Set([path.join(testsDir, "e2e"), path.join(testsDir, "fixtures")].map(pathKey));
 
-async function collectTestFiles(target, excluded) {
+async function collectTestFiles(target) {
   const stats = await fs.stat(target);
   if (!stats.isDirectory()) return [target];
 
@@ -26,7 +29,7 @@ async function collectTestFiles(target, excluded) {
   for (const entry of await fs.readdir(target, { withFileTypes: true })) {
     const absolutePath = path.join(target, entry.name);
     if (entry.isDirectory()) {
-      if (!excluded.has(absolutePath)) files.push(...(await collectTestFiles(absolutePath, excluded)));
+      if (!excludedDirectories.has(pathKey(absolutePath))) files.push(...(await collectTestFiles(absolutePath)));
     } else if (/\.test\.mjs$/i.test(entry.name)) {
       files.push(absolutePath);
     }
@@ -35,10 +38,11 @@ async function collectTestFiles(target, excluded) {
 }
 
 const targets = process.argv.slice(2).map((target) => path.resolve(target));
-const searches = targets.length
-  ? targets.map((target) => collectTestFiles(target, new Set()))
-  : [collectTestFiles(testsDir, excludedDirectories)];
-const testFiles = (await Promise.all(searches)).flat().sort((a, b) => a.localeCompare(b));
+const found = (await Promise.all((targets.length ? targets : [testsDir]).map(collectTestFiles))).flat();
+// Overlapping targets would otherwise run a file twice.
+const testFiles = [...new Map(found.map((file) => [pathKey(file), file])).values()].sort((a, b) =>
+  a.localeCompare(b)
+);
 
 if (!testFiles.length) {
   console.error(`No test files were found in ${targets.length ? targets.join(", ") : "tests/"}.`);

@@ -54,18 +54,31 @@ test("the test runner fails a never-settling test at its deadline and names its 
   assert.equal(status, 1, output);
   assert.match(output, /test timed out after 500ms/);
   assert.match(output, /hanging\.test\.mjs: "fixture waits forever on a timer" did not finish within 500 ms/);
-  // The test clears its timer when its signal aborts, so the process exits on its own.
-  assert.doesNotMatch(output, /stopping it/);
+  assert.match(output, /hanging\.test\.mjs: "fixture waits on its signal" did not finish within 500 ms/);
+  // Both tests release what they hold when their signal aborts, so the process
+  // exits on its own and the second test still runs after the first times out.
+  assert.doesNotMatch(output, /Stopping it/);
   assert.ok(elapsed < 15_000, `took ${elapsed} ms`);
 });
 
 test("the test runner stops a file whose timed-out test leaves a timer running and goes on", () => {
   const { status, output, elapsed } = runFixture("leaky");
   assert.equal(status, 1, output);
-  assert.match(output, /a-leaky\.test\.mjs: still running 500 ms after "fixture leaks a timer and never settles" timed out; stopping it/);
+  assert.match(
+    output,
+    /a-leaky\.test\.mjs: still running 1000 ms after its last test; "fixture leaks a timer and never settles" timed out/
+  );
   assert.match(output, /✔ fixture after the leak still runs/);
   assert.match(output, /✔ fixture in the next file still runs/);
   assert.ok(elapsed < 15_000, `took ${elapsed} ms`);
+});
+
+test("the test runner keeps a test's deadline when the test mocks the timers", () => {
+  const { status, output } = runFixture("mock-timers");
+  assert.equal(status, 0, output);
+  assert.match(output, /✔ fixture uses mock timers and passes/);
+  assert.match(output, /✔ fixture waits 300 ms, part 4/);
+  assert.doesNotMatch(output, /did not finish/);
 });
 
 test("the test runner runs a file whose path contains glob characters", () => {
@@ -84,6 +97,17 @@ test("the test runner fails a test file that registers no tests", () => {
   const { status, output } = runFixture("no-tests");
   assert.equal(status, 1, output);
   assert.match(output, /Registered no tests: .*no-tests\.test\.mjs/);
+});
+
+test("the test runner runs a file named twice only once", () => {
+  const passing = path.join(rootDir, "tests", "fixtures", "test-runner", "passing", "passing.test.mjs");
+  const result = spawnSync(process.execPath, [path.join(rootDir, "scripts", "run-tests.mjs"), passing, passing], {
+    cwd: rootDir,
+    encoding: "utf8",
+    timeout: 20_000
+  });
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+  assert.match(result.stdout, /Running 1 test file\./);
 });
 
 test("the test runner fails when it finds no test files", () => {
