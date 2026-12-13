@@ -50,7 +50,7 @@
     },
     {
       "item": "black pepper",
-      "quantity": 1.5,
+      "quantity": 1.375,
       "unit": "tsp"
     },
     {
@@ -113,8 +113,8 @@
     },
     {
       "item": "kosher salt",
-      "quantity": 1.5,
-      "unit": "tbsp"
+      "quantity": 5.125,
+      "unit": "tsp"
     },
     {
       "item": "large 12-inch burrito-size flour tortilla",

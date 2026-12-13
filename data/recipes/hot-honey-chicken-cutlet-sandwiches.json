@@ -149,8 +149,8 @@
     },
     {
       "item": "honey",
-      "quantity": 1.5,
-      "unit": "tbsp"
+      "quantity": 4,
+      "unit": "tsp"
     }
   ],
   "id": "hot-honey-chicken-cutlet-sandwiches",

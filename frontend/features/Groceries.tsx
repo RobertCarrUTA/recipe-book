@@ -162,7 +162,7 @@ export function Groceries() {
                 displayName: name,
               })
             : "";
-          const notes = getDisplayNotes(entry.notes, entry.sources);
+          const notes = getDisplayNotes(entry.notes, entry.sources, name);
           const sources = getSortedGrocerySources(
             entry.sources,
           ) as GrocerySource[];
