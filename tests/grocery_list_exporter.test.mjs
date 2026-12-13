@@ -11,6 +11,7 @@ import {
   formatGroceryExportEntry,
   getGroceryExportEntries,
 } from "../js/grocery_list_exporter.js";
+import { formatGrocerySourceDetail } from "../js/grocery_view_model.js";
 import { test } from "./test_helpers.mjs";
 
 const recipes = [
@@ -95,4 +96,15 @@ test("a line with any required use is not labeled optional", () => {
 
 test("a line whose every use is optional stays labeled optional", () => {
   assert.match(sourCreamLine([soupWithGarnish(true, true)]), /optional/);
+});
+
+test("a recipe's detail names only its optional part as optional", () => {
+  const runtime = createRecipeRuntimeState();
+  selectAllRecipes(runtime, [soupWithGarnish(true)]);
+  const entry = getGroceryExportEntries(runtime).find((candidate) => candidate.canonicalKey === "sour cream");
+  assert.equal(formatGrocerySourceDetail(entry.sources[0], { canonicalKey: "sour cream", displayName: "sour cream" }), "Potato Soup - 1/2 cup (for garnish, plus an optional amount)");
+  const cinnamon = createRecipeRuntimeState();
+  selectAllRecipes(cinnamon, [{ id: "pancakes", title: "Pancakes", ingredients: [], instructions: [], groceryIngredients: [{ item: "cinnamon", quantity: 2, unit: "tbsp" }, { item: "cinnamon", quantity: 2, unit: "tsp", optional: true }] }]);
+  const line = getGroceryExportEntries(cinnamon).find((candidate) => candidate.canonicalKey === "cinnamon");
+  assert.equal(formatGrocerySourceDetail(line.sources[0], { canonicalKey: "cinnamon", displayName: "cinnamon" }), "Pancakes - 2 2/3 tbsp (2 tsp optional)");
 });
