@@ -340,7 +340,8 @@ export function createAppStore() {
     const { runtime, mealPlan } = saved;
     // Never prune here: this tab's catalog may be older than the other tab's, and
     // pruning would drop valid recipes from the next save.
-    if (state.loadState === "ready") domain.recompute(runtime, state.recipes);
+    if (state.loadState === "ready")
+      domain.recompute(runtime, state.recipes, { keepChecks: true });
     const ui: UiState = { ...saved.ui };
     for (const key of tabUiKeys) {
       if (state.ui[key] === undefined) delete ui[key];
