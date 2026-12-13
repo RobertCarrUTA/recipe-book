@@ -179,6 +179,34 @@ it("warns when another tab changes the storage version", () => {
   );
   expect(store.getSnapshot().persistenceError).toMatch(/another tab/);
 });
+it("a tag click shows exactly that tag, without leftover filters", async () => {
+  const user = userEvent.setup();
+  act(() => {
+    store.setUi({ filters: { collection: ["main-dishes"] } });
+    store.openRecipe("bean-soup");
+  });
+  mount();
+  await user.click(screen.getByRole("button", { name: "Easy" }));
+  expect(store.getSnapshot().ui.filters).toEqual({ difficulty: ["easy"] });
+  expect(screen.getAllByText("Bean Soup").length).toBeGreaterThan(0);
+});
+it("names every chosen collection in the heading, tabs and select", () => {
+  act(() =>
+    store.setUi({ filters: { collection: ["soups-stews", "main-dishes"] } }),
+  );
+  mount();
+  const heading = document.querySelector(".section-heading h2")!.textContent!;
+  expect(heading).toMatch(/ and /);
+  const pressed = Array.from(
+    document.querySelectorAll(".collection-tabs [aria-pressed='true']"),
+    (node) => node.textContent,
+  );
+  expect(pressed).toHaveLength(2);
+  expect(
+    (screen.getByRole("combobox", { name: "Collection" }) as HTMLSelectElement)
+      .selectedOptions[0].textContent,
+  ).toBe("2 collections");
+});
 it("labels nutrition facts in words", () => {
   const [withNutrition] = normalizeRecipes([
     {
