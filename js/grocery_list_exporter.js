@@ -36,7 +36,7 @@ export function formatGroceryExportEntry(entry, runtimeState = {}) {
   const totalsText = entry.totals
     ? formatTotalsForKey(entry.totals, { canonicalKey: entry.canonicalKey, displayName })
     : "";
-  const displayNotes = getDisplayNotes(entry.notes, entry.sources);
+  const displayNotes = getDisplayNotes(entry.notes, entry.sources, displayName);
   const notesText = displayNotes.length ? ` (${displayNotes.join(", ")})` : "";
   const itemText = totalsText ? `${displayName} - ${totalsText}${notesText}` : `${displayName}${notesText}`;
   return `${entry.checked ? "[x]" : "[ ]"} ${itemText}`;
