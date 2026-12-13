@@ -190,7 +190,7 @@ export function Planner() {
         onClose={() => setConfirmBuild(false)}
         onConfirm={buildList}
         title="Build groceries from this plan?"
-        description="The recipes currently selected for groceries will be replaced with your planned meals. Quantities reflect how many days each recipe is planned. Your manually added items stay on the list."
+        description="The recipes currently selected for groceries will be replaced with your planned meals. Quantities reflect how many days each recipe is planned, and recipe items start unchecked. Your manually added items stay on the list."
         confirmLabel="Build grocery list"
       />
     </section>
