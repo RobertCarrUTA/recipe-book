@@ -38,7 +38,7 @@ for (const [button, extension] of [
     await page.goto("./chicken-fried-steak");
     await expect(page.getByRole("dialog")).toBeVisible();
     const waiting = page.waitForEvent("download");
-    await page.getByRole("button", { name: button, exact: true }).click();
+    await page.getByRole("link", { name: button, exact: true }).click();
     const download = await waiting;
     expect(download.suggestedFilename()).toBe(
       `chicken-fried-steak.${extension}`,
