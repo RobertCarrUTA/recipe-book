@@ -201,3 +201,11 @@ test("editorial collections are assigned only to the fifteen individually review
     ]);
   }
 });
+
+test("distinct products are not filed under a similar product", async () => {
+  const recipes = new Map((await loadRawRecipes()).map((recipe) => [recipe.id, recipe]));
+  const items = (id) => recipes.get(id).groceryIngredients.map(({ item }) => item);
+  assert.ok(items("mushroom-speck-fontina-white-pizza").includes("speck"));
+  assert.ok(!items("mushroom-speck-fontina-white-pizza").includes("prosciutto"));
+  assert.ok(items("a5-wagyu-burger").includes("A5 Wagyu burger patty"));
+});

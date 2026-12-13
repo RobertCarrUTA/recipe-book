@@ -11,6 +11,7 @@ import {
   formatGroceryExportEntry,
   getGroceryExportEntries,
 } from "../js/grocery_list_exporter.js";
+import { formatGrocerySourceDetail } from "../js/grocery_view_model.js";
 import { test } from "./test_helpers.mjs";
 
 const recipes = [
@@ -69,4 +70,45 @@ test("createGroceryListText can copy a grouped visible shopping list", () => {
       "",
     ].join("\n")
   );
+});
+
+const cheeseRecipes = [
+  { id: "chicken-parmesan", title: "Chicken Parmesan", ingredients: [], instructions: [], groceryIngredients: [{ item: "parmesan cheese", quantity: 1, unit: "cup", note: "grated" }] },
+  { id: "pepperoni-pizza", title: "Pepperoni Pizza", ingredients: [], instructions: [], groceryIngredients: [{ item: "Pecorino Romano or Parmesan cheese", display: "Pecorino Romano cheese", quantity: 1, unit: "oz", note: "finely grated" }] },
+];
+const cheeseLine = (recipeList) => {
+  const runtime = createRecipeRuntimeState();
+  selectAllRecipes(runtime, recipeList);
+  const entry = getGroceryExportEntries(runtime).find((candidate) => candidate.canonicalKey === "parmesan cheese");
+  return { runtime, entry, name: runtime.displayNamesByKey["parmesan cheese"] };
+};
+
+test("a merged line's name does not depend on the order recipes were added", () => {
+  const forward = cheeseLine(cheeseRecipes);
+  const reverse = cheeseLine([...cheeseRecipes].reverse());
+  assert.equal(forward.name, "parmesan cheese");
+  assert.equal(reverse.name, forward.name);
+});
+
+test("each recipe's own product stays visible on a merged line", () => {
+  const { entry, name } = cheeseLine(cheeseRecipes);
+  const details = entry.sources.map((source) => formatGrocerySourceDetail(source, { canonicalKey: entry.canonicalKey, displayName: name }));
+  assert.deepEqual(details.sort(), ["Chicken Parmesan - 1 cup (grated)", "Pepperoni Pizza - Pecorino Romano cheese: 1 oz (finely grated)"]);
+});
+
+test("a merged line keeps only the notes every recipe shares", () => {
+  const { entry, runtime } = cheeseLine(cheeseRecipes);
+  assert.doesNotMatch(formatGroceryExportEntry(entry, runtime), /grated/);
+  const single = cheeseLine([cheeseRecipes[0]]);
+  assert.match(formatGroceryExportEntry(single.entry, single.runtime), /\(grated\)/);
+});
+
+test("two lines never share a name", () => {
+  const runtime = createRecipeRuntimeState();
+  selectAllRecipes(runtime, [
+    { id: "pizza", title: "Pizza", ingredients: [], instructions: [], groceryIngredients: [{ item: "salt", display: "fine sea salt", quantity: 1, unit: "tsp" }] },
+    { id: "bread", title: "Bread", ingredients: [], instructions: [], groceryIngredients: [{ item: "fine sea salt", quantity: 2, unit: "tsp" }] },
+  ]);
+  assert.equal(runtime.displayNamesByKey.salt, "salt");
+  assert.equal(runtime.displayNamesByKey["fine sea salt"], "fine sea salt");
 });

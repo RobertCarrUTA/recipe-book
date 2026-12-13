@@ -87,9 +87,13 @@ export function getDisplayNotes(notes, sources = []) {
     "to taste",
   ]);
 
+  // On a line merged from several recipes, a recipe's own note (such as its gram
+  // weight) would not match the combined amount; it stays on that recipe's detail.
+  const merged = Array.isArray(sources) && sources.length > 1;
   return (notes || []).filter((note) => {
     const lower = String(note).toLowerCase();
-    if (lower === "optional" && !shouldShowOptionalNote(sources)) return false;
+    if (lower === "optional") return shouldShowOptionalNote(sources);
+    if (merged && !sources.every((source) => sourceHasNote(source, note))) return false;
     return !hiddenNotes.has(lower) && !/^juice of\b/.test(lower);
   });
 }
@@ -124,10 +128,16 @@ export function getGrocerySourceDetail(source, options = {}) {
   const totalsText = source.totals ? formatTotalsForKey(source.totals, options) : "";
   const multiplierText = isScaledSource(source) ? formatRecipeMultiplier(source.multiplier) : "";
   const notesText = [...notes, multiplierText].filter(Boolean).join(", ");
+  // Name the product this recipe actually uses when it differs from the line's name.
+  const lineName = String(options.displayName || "").toLowerCase();
+  const productText = Object.keys(source.displayCounts || {})
+    .filter((display) => display.toLowerCase() !== lineName)
+    .join(", ");
   let metaText = "";
 
   if (totalsText && notesText) metaText = `${totalsText} (${notesText})`;
   else metaText = totalsText || notesText;
+  if (productText) metaText = metaText ? `${productText}: ${metaText}` : productText;
 
   return { metaText, title };
 }
