@@ -20,6 +20,13 @@ import {
 } from "../domain";
 
 type Imported = ReturnType<typeof parsePersistentStateBackup>;
+// Name backups with the local date, which is the date the person saving it sees;
+// the UTC date is already tomorrow on a US evening.
+export function getBackupFileName(date = new Date()) {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `recipe-book-backup-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}.json`;
+}
+
 export function Settings({
   theme,
   onThemeChange,
@@ -40,7 +47,7 @@ export function Settings({
       });
       downloadText(
         JSON.stringify(backup, null, 2),
-        `recipe-book-backup-${new Date().toISOString().slice(0, 10)}.json`,
+        getBackupFileName(),
         "application/json",
       );
       notify("Backup downloaded. Keep it somewhere safe.");
