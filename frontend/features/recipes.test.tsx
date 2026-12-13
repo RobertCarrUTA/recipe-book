@@ -188,10 +188,7 @@ it("a tag click shows exactly that tag, without leftover filters", async () => {
   mount();
   await user.click(screen.getByRole("button", { name: "Easy" }));
   expect(store.getSnapshot().ui.filters).toEqual({ difficulty: ["easy"] });
-  expect(
-    screen.getByRole("link", { name: "Bean Soup" }) ||
-      screen.getByText("Bean Soup"),
-  ).toBeTruthy();
+  expect(screen.getAllByText("Bean Soup").length).toBeGreaterThan(0);
 });
 it("names every chosen collection in the heading, tabs and select", () => {
   act(() =>

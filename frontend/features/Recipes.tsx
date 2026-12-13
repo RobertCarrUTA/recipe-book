@@ -156,9 +156,9 @@ export function Recipes() {
   const selectedCollections = state.ui.filters.collection || [];
   const collection =
     selectedCollections.length === 1 ? selectedCollections[0] : "";
-  const collectionLabels = selectedCollections.map(
-    (id) => collections.find((item) => item.id === id)?.label || id,
-  );
+  const collectionLabels = selectedCollections
+    .map((id) => collections.find((item) => item.id === id)?.label)
+    .filter((label): label is string => Boolean(label));
   const result = useMemo(
     () =>
       getRecipeDiscoveryResult({
