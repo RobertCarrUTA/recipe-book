@@ -152,3 +152,18 @@ test("keywords match whole words only", () => {
   assert.notEqual(determineGroupForKey("pearl onions"), "Fruit");
   assert.equal(determineGroupForKey("egg"), "Dairy");
 });
+
+test("plural forms still find their section", () => {
+  const cases = [
+    ["limes", "Fruit"],
+    ["shallots", "Produce"],
+    ["poblano peppers", "Vegetables"],
+    ["serrano peppers", "Vegetables"],
+    ["tomato", "Vegetables"],
+    ["ripe tomato", "Vegetables"],
+    ["san marzano tomatoes", "Pantry"],
+    ["canned whole tomatoes", "Pantry"],
+    ["eggs", "Dairy"],
+  ];
+  for (const [key, group] of cases) assert.equal(determineGroupForKey(key), group, key);
+});

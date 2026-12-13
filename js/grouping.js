@@ -206,6 +206,9 @@ const ingredientGroups = {
   // Fresh tomatoes are produce; canned and dried forms are pantry staples.
   tomatoes: "Vegetables",
   "cherry tomatoes": "Vegetables",
+  tomato: "Vegetables",
+  "san marzano tomatoes": "Pantry",
+  "canned whole tomatoes": "Pantry",
   "canned tomatoes": "Pantry",
   "crushed tomatoes": "Pantry",
   "diced tomatoes": "Pantry",
@@ -357,8 +360,9 @@ export function determineGroupForKey(canonicalKey) {
   const keyText = String(canonicalKey || "").toLowerCase();
 
   for (const groupKey of ingredientGroupKeysByLength) {
-    // Whole words only: "egg" must not claim "eggplant", nor "ham" "hamburger buns".
-    const pattern = new RegExp("\\b" + escapeRegex(groupKey) + "\\b");
+    // Whole words only: "egg" must not claim "eggplant", nor "ham" "hamburger buns";
+    // a plural ending still matches ("limes", "shallots", "serrano peppers").
+    const pattern = new RegExp("\\b" + escapeRegex(groupKey) + "(?:e?s)?\\b");
     if (pattern.test(keyText)) {
       return ingredientGroups[groupKey];
     }
