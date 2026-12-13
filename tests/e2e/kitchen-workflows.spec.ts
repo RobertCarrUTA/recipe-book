@@ -285,9 +285,9 @@ for (const viewport of [
     }) => {
       await page.goto("./?view=plan");
       await page
-        .getByRole("combobox")
-        .nth(1)
+        .getByRole("combobox", { name: "Add a recipe to Tuesday" })
         .selectOption("chicken-fried-steak");
+      await page.getByRole("button", { name: "Add to Tuesday" }).click();
       await page
         .getByRole("button", { name: "Build grocery list", exact: true })
         .click();

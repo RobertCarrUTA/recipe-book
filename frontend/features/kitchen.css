@@ -442,7 +442,17 @@
   font-size: 13px;
   color: var(--muted);
 }
+.kitchen-day-picker-row {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.kitchen-day-picker-row .button {
+  flex: none;
+  min-height: 46px;
+}
 .kitchen-day-picker select {
+  flex: 1;
   width: 100%;
   max-width: 100%;
   min-width: 0;

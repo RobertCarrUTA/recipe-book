@@ -141,3 +141,40 @@ test("two lines never share a name", () => {
   assert.equal(runtime.displayNamesByKey.salt, "salt");
   assert.equal(runtime.displayNamesByKey["fine sea salt"], "fine sea salt");
 });
+
+const soupWithGarnish = (garnishOptional, mainOptional = false) => ({
+  id: "potato-soup",
+  title: "Potato Soup",
+  ingredients: [],
+  instructions: [],
+  groceryIngredients: [
+    { item: "sour cream", quantity: 0.5, unit: "cup", ...(mainOptional ? { optional: true } : {}) },
+    { item: "sour cream", ...(garnishOptional ? { optional: true } : {}), note: "for garnish" },
+  ],
+});
+const sourCreamLine = (recipeList) => {
+  const runtime = createRecipeRuntimeState();
+  selectAllRecipes(runtime, recipeList);
+  const entry = getGroceryExportEntries(runtime).find((candidate) => candidate.canonicalKey === "sour cream");
+  return formatGroceryExportEntry(entry, runtime);
+};
+
+test("a line with any required use is not labeled optional", () => {
+  assert.doesNotMatch(sourCreamLine([soupWithGarnish(true)]), /optional/);
+  assert.match(sourCreamLine([soupWithGarnish(true)]), /^\[ \] sour cream - 1\/2 cup/);
+});
+
+test("a line whose every use is optional stays labeled optional", () => {
+  assert.match(sourCreamLine([soupWithGarnish(true, true)]), /optional/);
+});
+
+test("a recipe's detail names only its optional part as optional", () => {
+  const runtime = createRecipeRuntimeState();
+  selectAllRecipes(runtime, [soupWithGarnish(true)]);
+  const entry = getGroceryExportEntries(runtime).find((candidate) => candidate.canonicalKey === "sour cream");
+  assert.equal(formatGrocerySourceDetail(entry.sources[0], { canonicalKey: "sour cream", displayName: "sour cream" }), "Potato Soup - 1/2 cup (for garnish, plus an optional amount)");
+  const cinnamon = createRecipeRuntimeState();
+  selectAllRecipes(cinnamon, [{ id: "pancakes", title: "Pancakes", ingredients: [], instructions: [], groceryIngredients: [{ item: "cinnamon", quantity: 2, unit: "tbsp" }, { item: "cinnamon", quantity: 2, unit: "tsp", optional: true }] }]);
+  const line = getGroceryExportEntries(cinnamon).find((candidate) => candidate.canonicalKey === "cinnamon");
+  assert.equal(formatGrocerySourceDetail(line.sources[0], { canonicalKey: "cinnamon", displayName: "cinnamon" }), "Pancakes - 2 2/3 tbsp (2 tsp optional)");
+});

@@ -224,6 +224,7 @@ const ingredientGroups = {
   ketchup: "Sauces, Marinades, & Condiments",
   "louisiana-style cayenne hot sauce": "Sauces, Marinades, & Condiments",
   "louisiana-style hot sauce": "Sauces, Marinades, & Condiments",
+  giardiniera: "Sauces, Marinades, & Condiments",
   gochujang: "Sauces, Marinades, & Condiments",
   kimchi: "Sauces, Marinades, & Condiments",
   "low-sodium soy sauce": "Sauces, Marinades, & Condiments",

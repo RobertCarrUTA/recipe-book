@@ -12,7 +12,7 @@ import {
   pruneMealPlanForRecipes,
   removeRecipeFromMealPlan,
 } from "../js/meal_plan_model.js";
-import { createRecipeRuntimeState } from "../js/grocery_model.js";
+import { createRecipeRuntimeState, getManualGroceryItemKey } from "../js/grocery_model.js";
 import { test } from "./test_helpers.mjs";
 
 const recipes = [
@@ -99,4 +99,16 @@ test("applyMealPlanToGroceryList replaces recipe selections and applies repeat c
   assert.deepEqual(runtime.recipeMultipliersById, { chili: 2 });
   assert.deepEqual(runtime.grocery.totalsByKey["kidney beans"].can, { min: 4, max: 4 });
   assert.deepEqual(runtime.grocery.totalsByKey.carrot.item, { min: 3, max: 3 });
+});
+
+test("a list built from the plan starts unchecked but keeps manual items and their checks", () => {
+  const plan = normalizeMealPlan({ monday: ["chili"] });
+  const manualKey = getManualGroceryItemKey("milk");
+  const runtime = createRecipeRuntimeState({
+    selectedRecipeIds: { chili: true },
+    groceryCheckedByKey: { "kidney beans": true, [manualKey]: true },
+    manualGroceryItemsById: { milk: { id: "milk", name: "Milk" } },
+  });
+  applyMealPlanToGroceryList(runtime, recipes, plan);
+  assert.deepEqual(runtime.groceryCheckedByKey, { [manualKey]: true });
 });

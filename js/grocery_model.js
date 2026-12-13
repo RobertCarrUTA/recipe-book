@@ -206,16 +206,35 @@ function addSourceForKey(groceryState, canonicalKey, recipe, index, options = {}
   };
   applySourceMultiplier(source, multiplier);
 
+  // One recipe can use an ingredient twice; the line is optional only if no use is required.
+  const required = !notes.some((note) => String(note).toLowerCase() === "optional");
   groceryState.sourcesByKey[canonicalKey] = groceryState.sourcesByKey[canonicalKey] || [];
   const existingSource = groceryState.sourcesByKey[canonicalKey].find((existing) => existing.id === recipeId);
+  // Remember the optional part separately, so a recipe's detail can say how much of
+  // its amount is optional ("8 tsp, 2 tsp optional") rather than calling it all optional.
+  const noteOptionalPart = (target) => {
+    if (required) return;
+    if (totals) {
+      target.optionalTotals = target.optionalTotals || {};
+      Object.keys(totals).forEach((unit) => {
+        target.optionalTotals[unit] = addRange(target.optionalTotals[unit], totals[unit]);
+      });
+    } else {
+      target.optionalUnquantified = true;
+    }
+  };
   if (existingSource) {
     countDisplay(existingSource, display);
+    if (required) existingSource.required = true;
+    noteOptionalPart(existingSource);
     existingSource.notes = existingSource.notes || [];
     notes.forEach((note) => addUniqueNote(existingSource.notes, note));
     applySourceMultiplier(existingSource, multiplier);
     addTotalsForSource(existingSource, totals);
   } else {
     countDisplay(source, display);
+    if (required) source.required = true;
+    noteOptionalPart(source);
     notes.forEach((note) => addUniqueNote(source.notes, note));
     addTotalsForSource(source, totals);
     groceryState.sourcesByKey[canonicalKey].push(source);
@@ -358,7 +377,31 @@ export function getRecipeGroceryIngredients(recipe) {
   return groceryIngredients.flatMap((entry) => normalizeParsedIngredients(parseStructuredGroceryIngredient(entry)));
 }
 
-export function recomputeGroceryState(runtimeState, recipes) {
+function rangeGrew(before = {}, after = {}) {
+  return Object.entries(after).some(([unit, range]) => {
+    const previous = before[unit];
+    return !previous || range.max > previous.max + 1e-9 || range.min > previous.min + 1e-9;
+  });
+}
+
+// A check means "I have this amount". It ends when its line leaves the list, so it
+// can never reappear checked or stay hidden, and when the line needs more than before.
+const isListed = (grocery, key) => key in grocery.totalsByKey || key in grocery.notesByKey || key in grocery.sourcesByKey;
+
+function reconcileGroceryChecks(runtimeState, previous, keepUnlisted) {
+  const checks = runtimeState.groceryCheckedByKey || {};
+  Object.keys(checks).forEach((key) => {
+    // A line that was already listed and now needs more (including a first amount
+    // for a line that had none, such as "salt, to taste") is no longer covered.
+    const grew = isListed(previous, key) && rangeGrew(previous.totalsByKey[key] || {}, runtimeState.grocery.totalsByKey[key]);
+    if ((!keepUnlisted && !isListed(runtimeState.grocery, key)) || grew) delete checks[key];
+  });
+  runtimeState.groceryCheckedByKey = checks;
+}
+
+// `keepChecks` leaves checks untouched while following another tab.
+export function recomputeGroceryState(runtimeState, recipes, { keepChecks = false } = {}) {
+  const previous = runtimeState.grocery || createEmptyGroceryState();
   runtimeState.grocery = createEmptyGroceryState();
   runtimeState.displayNamesByKey = {};
 
@@ -373,6 +416,11 @@ export function recomputeGroceryState(runtimeState, recipes) {
   Object.values(runtimeState.manualGroceryItemsById || {}).forEach((item) => {
     addManualItemToGroceryState(runtimeState, item);
   });
+  // A selected recipe this catalog does not know (another tab loaded a newer one) may
+  // own lines that cannot be listed here, so their checks wait until it is known.
+  const known = new Set(recipes.map((recipe, index) => getRecipeKey(recipe, index)));
+  const allSelectedKnown = Object.keys(runtimeState.selectedRecipeIds || {}).every((id) => known.has(id));
+  if (!keepChecks) reconcileGroceryChecks(runtimeState, previous, !allSelectedKnown);
 }
 
 export function pruneRecipeRuntimeState(runtimeState, recipes) {

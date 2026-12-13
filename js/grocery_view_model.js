@@ -70,7 +70,7 @@ function sourceHasNote(source, note) {
 
 function shouldShowOptionalNote(sources) {
   if (!Array.isArray(sources) || sources.length === 0) return true;
-  return sources.every((source) => sourceHasNote(source, "optional"));
+  return sources.every((source) => !source?.required && sourceHasNote(source, "optional"));
 }
 
 export function getDisplayNotes(notes, sources = [], displayName = "") {
@@ -135,7 +135,13 @@ export function getGrocerySourceDetail(source, options = {}) {
   const title = source && source.title ? source.title : "";
   if (!title) return { metaText: "", title: "" };
 
-  const notes = getSourceDetailNotes(source.notes);
+  let notes = getSourceDetailNotes(source.notes);
+  // A recipe that needs some of this and may add more: name the optional part.
+  if (source.required && notes.some((note) => String(note).toLowerCase() === "optional")) {
+    notes = notes.filter((note) => !["optional", "amount not specified"].includes(String(note).toLowerCase()));
+    if (source.optionalTotals) notes.push(`${formatTotalsForKey(source.optionalTotals, options)} optional`);
+    if (source.optionalUnquantified) notes.push("plus an optional amount");
+  }
   const totalsText = source.totals ? formatTotalsForKey(source.totals, options) : "";
   const multiplierText = isScaledSource(source) ? formatRecipeMultiplier(source.multiplier) : "";
   const notesText = [...notes, multiplierText].filter(Boolean).join(", ");

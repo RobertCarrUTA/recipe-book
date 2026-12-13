@@ -1260,6 +1260,13 @@
       }
     },
     {
+      "item": "giardiniera",
+      "canonical": {
+        "base": "giardiniera",
+        "display": "giardiniera"
+      }
+    },
+    {
       "item": "gochugaru",
       "canonical": {
         "base": "gochugaru",
@@ -2746,13 +2753,6 @@
       "canonical": {
         "base": "sourdough discard",
         "display": "sourdough discard"
-      }
-    },
-    {
-      "item": "sourdough tortillas",
-      "canonical": {
-        "base": "sourdough tortillas",
-        "display": "sourdough tortillas"
       }
     },
     {

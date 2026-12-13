@@ -443,6 +443,10 @@ function inspectSnapshot(storage) {
   } catch (error) {
     return { raw, reason: "unavailable" };
   }
+  return parseSnapshot(raw);
+}
+
+function parseSnapshot(raw) {
   try {
     if (raw === null) return { raw, data: null };
     if (raw.length > MAX_BACKUP_BYTES) return { raw, reason: "corrupt-snapshot" };
@@ -545,6 +549,19 @@ export function restorePersistentState(storage = getDefaultStorage()) {
   sessions.set(storage, snapshot.raw);
   commitSnapshot(normalizePersistentData(legacy), storage);
   return legacy;
+}
+
+// Another tab committed a snapshot. Adopt exactly the snapshot that storage event
+// carries (`nextRaw`), and only when it directly replaced the one this tab last read or
+// wrote (`previousRaw`). Events then chain in order, so a late event can only bring in
+// the save it describes. A storage event never migrates, repairs or writes anything.
+export function adoptPersistentState(previousRaw, nextRaw, storage = getDefaultStorage()) {
+  if (!storage || sessions.get(storage) !== previousRaw) return null;
+  const snapshot = parseSnapshot(nextRaw);
+  if (!snapshot.data) return null;
+  sessions.set(storage, snapshot.raw);
+  setStorageStatus(storage);
+  return snapshot.data;
 }
 
 export function savePersistentState(state, storage = getDefaultStorage()) {

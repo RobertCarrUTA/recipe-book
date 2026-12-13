@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   ChefHat,
@@ -20,16 +20,8 @@ import type { DayKey } from "../types";
 import "./kitchen.css";
 
 export function Planner() {
-  const {
-    state,
-    mutate,
-    planAdd,
-    planRemove,
-    cook,
-    notify,
-    navigate,
-    openRecipe,
-  } = useApp();
+  const { state, mutate, planRemove, cook, notify, navigate, openRecipe } =
+    useApp();
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmBuild, setConfirmBuild] = useState(false);
   const id = useId();
@@ -163,33 +155,12 @@ export function Planner() {
                   <li className="kitchen-day-empty">Nothing planned yet.</li>
                 )}
               </ul>
-              <label
-                className="kitchen-day-picker"
-                htmlFor={`${id}-add-${key}`}
-              >
-                <span>Add a recipe</span>
-                <select
-                  id={`${id}-add-${key}`}
-                  className="field"
-                  value=""
-                  disabled={state.loadState !== "ready"}
-                  onChange={(event) => {
-                    if (event.target.value) planAdd(key, event.target.value);
-                  }}
-                >
-                  <option value="">Choose a recipe…</option>
-                  {state.recipes.map((recipe) => (
-                    <option
-                      key={recipe.id}
-                      value={recipe.id}
-                      disabled={planned.includes(recipe.id)}
-                    >
-                      {recipe.title}
-                      {planned.includes(recipe.id) ? " — already planned" : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <DayPicker
+                inputId={`${id}-add-${key}`}
+                day={key}
+                dayLabel={day.label}
+                planned={planned}
+              />
             </section>
           );
         })}
@@ -219,9 +190,71 @@ export function Planner() {
         onClose={() => setConfirmBuild(false)}
         onConfirm={buildList}
         title="Build groceries from this plan?"
-        description="The recipes currently selected for groceries will be replaced with your planned meals. Quantities reflect how many days each recipe is planned. Your manually added items stay on the list."
+        description="The recipes currently selected for groceries will be replaced with your planned meals. Quantities reflect how many days each recipe is planned, and recipe items start unchecked. Your manually added items stay on the list."
         confirmLabel="Build grocery list"
       />
     </section>
+  );
+}
+
+function DayPicker({
+  inputId,
+  day,
+  dayLabel,
+  planned,
+}: {
+  inputId: string;
+  day: DayKey;
+  dayLabel: string;
+  planned: string[];
+}) {
+  const { state, planAdd } = useApp();
+  // Choosing only selects. Windows browsers fire a change for every arrow key or
+  // typed letter on a closed select, so adding needs its own explicit action.
+  const [choice, setChoice] = useState("");
+  const select = useRef<HTMLSelectElement>(null);
+  const ready = state.loadState === "ready";
+  // A choice planned meanwhile (from a recipe or another tab) is no longer a choice.
+  const current = planned.includes(choice) ? "" : choice;
+  return (
+    <div className="kitchen-day-picker">
+      <label htmlFor={inputId}>Add a recipe</label>
+      <div className="kitchen-day-picker-row">
+        <select
+          ref={select}
+          id={inputId}
+          aria-label={`Add a recipe to ${dayLabel}`}
+          className="field"
+          value={current}
+          disabled={!ready}
+          onChange={(event) => setChoice(event.target.value)}
+        >
+          <option value="">Choose a recipe…</option>
+          {state.recipes.map((recipe) => (
+            <option
+              key={recipe.id}
+              value={recipe.id}
+              disabled={planned.includes(recipe.id)}
+            >
+              {recipe.title}
+              {planned.includes(recipe.id) ? " — already planned" : ""}
+            </option>
+          ))}
+        </select>
+        <button
+          className="button quiet"
+          disabled={!ready || !current}
+          aria-label={`Add to ${dayLabel}`}
+          onClick={() => {
+            planAdd(day, current);
+            setChoice("");
+            // Adding disables this button; keep the keyboard on the picker.
+            select.current?.focus();
+          }}
+        >
+          Add
+        </button>
+      </div>
+    </div>
   );
 }
