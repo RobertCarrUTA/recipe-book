@@ -319,18 +319,23 @@ function rangeGrew(before = {}, after = {}) {
 
 // A check means "I have this amount". It ends when its line leaves the list, so it
 // can never reappear checked or stay hidden, and when the line needs more than before.
-function reconcileGroceryChecks(runtimeState, previousTotals) {
+const isListed = (grocery, key) => key in grocery.totalsByKey || key in grocery.notesByKey || key in grocery.sourcesByKey;
+
+function reconcileGroceryChecks(runtimeState, previous) {
   const checks = runtimeState.groceryCheckedByKey || {};
-  const { totalsByKey, notesByKey, sourcesByKey } = runtimeState.grocery;
   Object.keys(checks).forEach((key) => {
-    const listed = key in totalsByKey || key in notesByKey || key in sourcesByKey;
-    if (!listed || (previousTotals[key] && rangeGrew(previousTotals[key], totalsByKey[key]))) delete checks[key];
+    // A line that was already listed and now needs more (including a first amount
+    // for a line that had none, such as "salt, to taste") is no longer covered.
+    const grew = isListed(previous, key) && rangeGrew(previous.totalsByKey[key] || {}, runtimeState.grocery.totalsByKey[key]);
+    if (!isListed(runtimeState.grocery, key) || grew) delete checks[key];
   });
   runtimeState.groceryCheckedByKey = checks;
 }
 
-export function recomputeGroceryState(runtimeState, recipes) {
-  const previousTotals = runtimeState.grocery?.totalsByKey || {};
+// `keepChecks` is for following another tab, whose catalog may know recipes this one
+// does not: its checks must survive until that recipe is known here.
+export function recomputeGroceryState(runtimeState, recipes, { keepChecks = false } = {}) {
+  const previous = runtimeState.grocery || createEmptyGroceryState();
   runtimeState.grocery = createEmptyGroceryState();
   runtimeState.displayNamesByKey = {};
 
@@ -344,7 +349,7 @@ export function recomputeGroceryState(runtimeState, recipes) {
   Object.values(runtimeState.manualGroceryItemsById || {}).forEach((item) => {
     addManualItemToGroceryState(runtimeState, item);
   });
-  reconcileGroceryChecks(runtimeState, previousTotals);
+  if (!keepChecks) reconcileGroceryChecks(runtimeState, previous);
 }
 
 export function pruneRecipeRuntimeState(runtimeState, recipes) {

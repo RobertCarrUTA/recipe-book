@@ -10,6 +10,7 @@ import {
   getManualGroceryItemKey,
   isRecipeSelected,
   pruneRecipeRuntimeState,
+  recomputeGroceryState,
   removeManualGroceryItem,
   selectAllRecipes,
   setGroceryChecked,
@@ -307,4 +308,25 @@ test("saved checks on listed lines and manual items survive a reload", () => {
   });
   selectAllRecipes(runtime, [butterRecipes[1]]);
   assert.deepEqual(runtime.groceryCheckedByKey, { "unsalted butter": true, [manualKey]: true });
+});
+
+test("a checked line with no amount is unchecked once a recipe gives it one", () => {
+  const saltRecipes = [
+    { id: "eggs", title: "Eggs", ingredients: [], instructions: [], groceryIngredients: [{ item: "salt", note: "to taste" }] },
+    { id: "bread", title: "Bread", ingredients: [], instructions: [], groceryIngredients: [{ item: "salt", quantity: 2, unit: "tsp" }] },
+  ];
+  const runtime = createRecipeRuntimeState();
+  setRecipeSelected(runtime, saltRecipes, saltRecipes[0], 0, true);
+  setGroceryChecked(runtime, "salt", true);
+  setRecipeSelected(runtime, saltRecipes, saltRecipes[1], 1, true);
+  assert.deepEqual(runtime.groceryCheckedByKey, {});
+});
+
+test("recomputing with keepChecks keeps checks on lines this catalog cannot list", () => {
+  const runtime = createRecipeRuntimeState({
+    selectedRecipeIds: { francese: true, "newer-recipe": true },
+    groceryCheckedByKey: { "unsalted butter": true, saffron: true },
+  });
+  recomputeGroceryState(runtime, [butterRecipes[0]], { keepChecks: true });
+  assert.deepEqual(runtime.groceryCheckedByKey, { "unsalted butter": true, saffron: true });
 });
