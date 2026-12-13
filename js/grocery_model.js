@@ -205,14 +205,33 @@ function addSourceForKey(groceryState, canonicalKey, recipe, index, options = {}
   };
   applySourceMultiplier(source, multiplier);
 
+  // One recipe can use an ingredient twice; the line is optional only if no use is required.
+  const required = !notes.some((note) => String(note).toLowerCase() === "optional");
   groceryState.sourcesByKey[canonicalKey] = groceryState.sourcesByKey[canonicalKey] || [];
   const existingSource = groceryState.sourcesByKey[canonicalKey].find((existing) => existing.id === recipeId);
+  // Remember the optional part separately, so a recipe's detail can say how much of
+  // its amount is optional ("8 tsp, 2 tsp optional") rather than calling it all optional.
+  const noteOptionalPart = (target) => {
+    if (required) return;
+    if (totals) {
+      target.optionalTotals = target.optionalTotals || {};
+      Object.keys(totals).forEach((unit) => {
+        target.optionalTotals[unit] = addRange(target.optionalTotals[unit], totals[unit]);
+      });
+    } else {
+      target.optionalUnquantified = true;
+    }
+  };
   if (existingSource) {
+    if (required) existingSource.required = true;
+    noteOptionalPart(existingSource);
     existingSource.notes = existingSource.notes || [];
     notes.forEach((note) => addUniqueNote(existingSource.notes, note));
     applySourceMultiplier(existingSource, multiplier);
     addTotalsForSource(existingSource, totals);
   } else {
+    if (required) source.required = true;
+    noteOptionalPart(source);
     notes.forEach((note) => addUniqueNote(source.notes, note));
     addTotalsForSource(source, totals);
     groceryState.sourcesByKey[canonicalKey].push(source);
