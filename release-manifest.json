@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "release": "6b4d8cdf1604999cd6b5286f",
+  "release": "8b16061f64cf20f51676d088",
   "version": "20261213-6",
-  "sourceCommit": "6a43e2d85c20645e809d7b292d5da681df54e627",
+  "sourceCommit": "d7330bb0418179d7b8ad32cd26b0c3ce8f287f04",
   "base": "/recipe-book/",
   "shell": [
     {
@@ -12,7 +12,7 @@
     },
     {
       "path": "404.html",
-      "sha256": "ee8cd35c23360cad39aa1d64fac2aaab73a88375de149c083231dcaabe791b80",
+      "sha256": "3c56dc1ec26b9675733df031fe7254ed9549579e8872f1b259a20cd3b28588c5",
       "bytes": 4652
     },
     {
@@ -31,18 +31,18 @@
       "bytes": 36767
     },
     {
-      "path": "assets/index-Bip5qPCl.js",
-      "sha256": "1a0f69c342a55b253bc66b68579266458286414ec84eca70f5e50f6748c463f8",
-      "bytes": 401451
-    },
-    {
       "path": "assets/index-C7xBz5EQ.css",
       "sha256": "3ce518607a816f441375971c84ffcb40f6c7fcf179880168ee2a177ae9f388ce",
       "bytes": 35186
     },
     {
+      "path": "assets/index-DikiSHIj.js",
+      "sha256": "6786f8253351fb2e8d98477517ed90e9e5e0d89027c5420e2df90c9bb28b5c80",
+      "bytes": 401893
+    },
+    {
       "path": "build-info.json",
-      "sha256": "a1d13fbb7ce8559d78be9dbdd4e0cd17aa928ada2ec93df2dc4bfa81d22495b0",
+      "sha256": "6b3a5b65dda6060b4fb61a827219dcabb2f58d5998ae6fb2e2556a0fa8f81ca9",
       "bytes": 369
     },
     {
@@ -52,7 +52,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "ee8cd35c23360cad39aa1d64fac2aaab73a88375de149c083231dcaabe791b80",
+      "sha256": "3c56dc1ec26b9675733df031fe7254ed9549579e8872f1b259a20cd3b28588c5",
       "bytes": 4652
     },
     {
@@ -74,7 +74,7 @@
     },
     {
       "path": "404.html",
-      "sha256": "ee8cd35c23360cad39aa1d64fac2aaab73a88375de149c083231dcaabe791b80",
+      "sha256": "3c56dc1ec26b9675733df031fe7254ed9549579e8872f1b259a20cd3b28588c5",
       "bytes": 4652
     },
     {
@@ -93,18 +93,18 @@
       "bytes": 36767
     },
     {
-      "path": "assets/index-Bip5qPCl.js",
-      "sha256": "1a0f69c342a55b253bc66b68579266458286414ec84eca70f5e50f6748c463f8",
-      "bytes": 401451
-    },
-    {
       "path": "assets/index-C7xBz5EQ.css",
       "sha256": "3ce518607a816f441375971c84ffcb40f6c7fcf179880168ee2a177ae9f388ce",
       "bytes": 35186
     },
     {
+      "path": "assets/index-DikiSHIj.js",
+      "sha256": "6786f8253351fb2e8d98477517ed90e9e5e0d89027c5420e2df90c9bb28b5c80",
+      "bytes": 401893
+    },
+    {
       "path": "build-info.json",
-      "sha256": "a1d13fbb7ce8559d78be9dbdd4e0cd17aa928ada2ec93df2dc4bfa81d22495b0",
+      "sha256": "6b3a5b65dda6060b4fb61a827219dcabb2f58d5998ae6fb2e2556a0fa8f81ca9",
       "bytes": 369
     },
     {
@@ -119,7 +119,7 @@
     },
     {
       "path": "index.html",
-      "sha256": "ee8cd35c23360cad39aa1d64fac2aaab73a88375de149c083231dcaabe791b80",
+      "sha256": "3c56dc1ec26b9675733df031fe7254ed9549579e8872f1b259a20cd3b28588c5",
       "bytes": 4652
     },
     {
@@ -129,7 +129,7 @@
     },
     {
       "path": "sw.js",
-      "sha256": "87981f4458e455641d1bae2dbdbc38495a55457993b8afae5d7a74565082ca2a",
+      "sha256": "838d349ea85737947b9075a55fc79435c2b9ac66602aac8dbe444d2b7fe7488e",
       "bytes": 21098
     },
     {
@@ -138,5 +138,5 @@
       "bytes": 583
     }
   ],
-  "artifactHash": "8e913723acc983b473c3d93add359e9ccfc8597986a8c6a7ac04ba4359f668bb"
+  "artifactHash": "5ad48b48efb195ccf4587a2e038db349acec5edcb6a49eec9b38014febc2caa6"
 }
