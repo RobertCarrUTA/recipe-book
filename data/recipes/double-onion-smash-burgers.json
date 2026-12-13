@@ -99,7 +99,8 @@
     {
       "item": "MSG",
       "quantity": 0.125,
-      "unit": "tsp"
+      "unit": "tsp",
+      "optional": true
     },
     {
       "item": "unsalted butter",
@@ -109,7 +110,8 @@
     {
       "item": "beef tallow or neutral oil",
       "quantity": 1,
-      "unit": "tsp"
+      "unit": "tsp",
+      "optional": true
     }
   ],
   "id": "double-onion-smash-burgers",
