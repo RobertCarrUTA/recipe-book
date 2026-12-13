@@ -83,6 +83,21 @@ try{
       assert.equal(await page.locator('meta[name="recipe-book-commit"]').getAttribute('content'),sourceCommit);
     }finally{await context.close();await served.close();}
   });
+  await run('deleted caches under an active worker load from the network and restore offline use',async()=>{
+    const served=await startBuildServer({directory:a.directory,base:a.manifest.base,pages404:true});const context=await browser.newContext();const page=await context.newPage();
+    const shellCount=()=>page.evaluate(async(release)=>{const name=(await caches.keys()).find(name=>name.endsWith(release));return name?(await(await caches.open(name)).keys()).length:0;},a.manifest.release);
+    try{
+      await page.goto(served.url);await page.waitForSelector('.recipe-card');await register(page,served.url);await report(page);
+      await expect.poll(shellCount,{timeout:15000}).toBe(a.manifest.shell.length);
+      // Filtering software that injects code into service workers deletes every cache this way.
+      await page.evaluate(async()=>{for(const name of await caches.keys())await caches.delete(name);});
+      await page.reload();await page.waitForSelector('.recipe-card');
+      await page.goto(`${served.url}chicken-fried-steak`);await page.waitForSelector('.recipe-card');
+      await expect.poll(shellCount,{timeout:15000}).toBe(a.manifest.shell.length);
+      await context.setOffline(true);await page.reload();await page.waitForSelector('.recipe-card');
+      assert.equal(await page.locator('meta[name="recipe-book-release"]').getAttribute('content'),a.manifest.release);
+    }finally{await context.close();await served.close();}
+  });
   await run('waiting update is explicit; old tabs and unrelated caches survive; recipes fall back after malformed response',async()=>{
     let directory=a.directory;let badRecipes=false;
     const served=await startBuildServer({base:'/recipe-book/',resolveDirectory:()=>directory,intercept:async(req,res,url)=>{if(badRecipes&&url.pathname.endsWith('data/recipes.json')){res.writeHead(200,{'Content-Type':'text/html'});res.end('<html>invalid recipes</html>');return true;}return false;}});

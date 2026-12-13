@@ -12,13 +12,13 @@ const release='a'.repeat(24);
 const config={release,document:'complete shell',shell:[{path:'index.html',sha256:sha256('complete shell')},{path:'assets/app-hash.js',sha256:sha256('complete app')}]};
 const recipe={id:'chili',title:'Chili',ingredients:['Beans'],instructions:['Simmer.'],groceryIngredients:[{item:'Beans',quantity:1,unit:'cup'}]};
 const recipes=()=>new Response(JSON.stringify([recipe]),{headers:{'content-type':'application/json'}});
-function harness(fetcher=async url=>String(url).endsWith('recipes.json')?recipes():new Response(String(url).endsWith('.js')?'complete app':'complete shell')){
+function harness(fetcher=async url=>String(url).endsWith('recipes.json')?recipes():new Response(String(url).endsWith('.js')?'complete app':'complete shell'),releaseConfig=config){
   const stores=new Map(),listeners=new Map(),deleted=[];
   const caches={async keys(){return [...stores.keys()];},async delete(name){deleted.push(name);return stores.delete(name);},async open(name){if(!stores.has(name))stores.set(name,new Map());const map=stores.get(name);return{async put(url,response){map.set(typeof url==='string'?url:url.url,response.clone());},async match(url){return map.get(typeof url==='string'?url:url.url)?.clone();}};}};
   const clients=[];let claimed=0,skipped=0;
   const self={registration:{scope},clients:{async claim(){claimed++;},async matchAll(){return clients;}},addEventListener(type,listener){listeners.set(type,listener);},async skipWaiting(){skipped++;}};
   const context=vm.createContext({self,caches,fetch:fetcher,Response,Request,URL,crypto:webcrypto,Uint8Array,console});
-  vm.runInContext(template.replace('/*__RELEASE_CONFIG__*/null',JSON.stringify(config)),context);
+  vm.runInContext(template.replace('/*__RELEASE_CONFIG__*/null',JSON.stringify(releaseConfig)),context);
   return{context,caches,stores,deleted,listeners,clients,registration:self.registration,get claimed(){return claimed;},get skipped(){return skipped;}};
 }
 test('release worker precaches the complete verified shell without activating itself',async()=>{
@@ -113,6 +113,67 @@ test('shell requests cannot replace cached release bytes with network content',a
   let fetches=0;const h=harness(async()=>{fetches++;return new Response('new incompatible app');});
   const cache=await h.caches.open(`${prefix}shell-${release}`);await cache.put(`${scope}assets/app-hash.js`,new Response('old complete app'));
   assert.equal(await(await h.context.shellResponse(new Request(`${scope}assets/app-hash.js?x=1`),'tab')).text(),'old complete app');assert.equal(fetches,0);
+});
+
+const target=input=>typeof input==='string'?input:input.url;
+function dispatch(h,type,init){
+  const waits=[];let responded;
+  h.listeners.get(type)({...init,respondWith(promise){responded=promise;},waitUntil(promise){waits.push(promise);}});
+  return{response:()=>responded,settled:async()=>{await responded;await Promise.all(waits);}};
+}
+const navigate=(h,url)=>dispatch(h,'fetch',{request:{method:'GET',url,mode:'navigate'},clientId:''});
+async function deleteEveryCache(h){for(const name of await h.caches.keys())await h.caches.delete(name);}
+
+test('a deleted offline copy loads pages from the network and restores the verified shell',async()=>{
+  const requests=[];
+  const h=harness(async input=>{const url=target(input);requests.push(url);if(url.endsWith('recipes.json'))return recipes();if(url.endsWith('.js'))return new Response('complete app');return new Response('network page',{status:404});});
+  await h.context.installRelease();
+  // Filtering software that injects code into service workers deletes every cache but its own.
+  await deleteEveryCache(h);
+  const first=navigate(h,`${scope}chicken-fried-steak`),second=navigate(h,`${scope}`);
+  const page=await first.response();
+  assert.equal(page.status,404);assert.equal(await page.text(),'network page');
+  await first.settled();await second.settled();
+  assert.equal(requests.filter(url=>url.endsWith('app-hash.js')).length,2,'Concurrent navigations share one repair.');
+  const shell=await h.caches.open(`${prefix}shell-${release}`);
+  assert.equal(await(await shell.match(`${scope}index.html`)).text(),'complete shell');
+  assert.equal(await(await shell.match(`${scope}assets/app-hash.js`)).text(),'complete app');
+  const cached=navigate(h,`${scope}`);
+  assert.equal(await(await cached.response()).text(),'complete shell');
+  assert.equal(requests.filter(url=>!url.endsWith('app-hash.js')&&!url.endsWith('recipes.json')).length,2);
+});
+test('a different deployment on the network is shown but never cached as this release',async()=>{
+  const h=harness(async input=>new Response(target(input).endsWith('.js')?'newer app':'newer page'));
+  const visit=navigate(h,`${scope}`);
+  assert.equal(await(await visit.response()).text(),'newer page');
+  await visit.settled();
+  const shell=await h.caches.open(`${prefix}shell-${release}`);
+  assert.equal(await shell.match(`${scope}index.html`),undefined);
+  assert.equal(await shell.match(`${scope}assets/app-hash.js`),undefined);
+});
+test('another deployment on the network costs the repair one small request',async()=>{
+  const requests=[];const info='{"release":"aaaaaaaaaaaaaaaaaaaaaaaa"}';
+  const withInfo={...config,shell:[...config.shell,{path:'build-info.json',sha256:sha256(info)}]};
+  const h=harness(async input=>{const url=target(input);requests.push(url);return new Response(url.endsWith('build-info.json')?'{"release":"bbbbbbbbbbbbbbbbbbbbbbbb"}':'newer page');},withInfo);
+  const visit=navigate(h,`${scope}`);await visit.settled();
+  assert.deepEqual(requests.sort(),[`${scope}`,`${scope}build-info.json`]);
+  const same=harness(async input=>{const url=target(input);return new Response(url.endsWith('build-info.json')?info:url.endsWith('.js')?'complete app':'network page');},withInfo);
+  await navigate(same,`${scope}`).settled();
+  assert.equal(await(await(await same.caches.open(`${prefix}shell-${release}`)).match(`${scope}build-info.json`)).text(),info);
+});
+test('a client report restores a deleted shell before the next offline visit',async()=>{
+  const h=harness();
+  const report=dispatch(h,'message',{data:{type:'CLIENT_RELEASE',release},source:{id:'tab'}});
+  await report.settled();
+  const shell=await h.caches.open(`${prefix}shell-${release}`);
+  assert.equal(await(await shell.match(`${scope}index.html`)).text(),'complete shell');
+  assert.equal(await(await shell.match(`${scope}assets/app-hash.js`)).text(),'complete app');
+});
+test('shell assets use the network only when no cached shell holds them',async()=>{
+  const online=harness(async()=>new Response('network chunk'));
+  assert.equal(await(await online.context.shellResponse(new Request(`${scope}assets/next-hash.js`),'tab')).text(),'network chunk');
+  const offline=harness(async()=>{throw new TypeError('offline');});
+  assert.equal((await offline.context.shellResponse(new Request(`${scope}assets/next-hash.js`),'tab')).status,503);
 });
 
 test('the active worker never prunes a newer installing or waiting release',async()=>{

@@ -6,8 +6,11 @@ const SHELL = `${PREFIX}shell-${RELEASE.release}`;
 const DATA = `${PREFIX}recipes-schema1`;
 const INDEX = new URL('index.html', SCOPE).href;
 const RECIPE_URL = new URL('data/recipes.json', SCOPE).href;
+const RELEASE_INFO = new URL('build-info.json', SCOPE).href;
 const ASSETS = new Map(RELEASE.shell.map((entry) => [new URL(entry.path, SCOPE).href, entry]));
+const HTML = new Set(['index.html', '404.html']);
 const clientReleases = new Map();
+let shellRepair = null;
 /*__RECIPE_VALIDATION__*/
 /*__LEGACY_RECOVERY__*/
 
@@ -22,23 +25,32 @@ async function validRecipes(response) {
     return validRecipeCollection(await response.clone().json());
   } catch { return false; }
 }
+async function verifiedShell() {
+  return Promise.all(Array.from(ASSETS, async ([url, entry]) => {
+    // The worker carries its canonical HTML, so navigation proxies cannot bind
+    // modified HTML or a different deployment's HTML to this release's chunks.
+    const response = HTML.has(entry.path)
+      ? new Response(RELEASE.document, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+      : await fetch(url, { cache: 'reload', redirect: 'error' });
+    if (!response.ok || response.redirected || await digest(response) !== entry.sha256) throw new Error(`Incomplete release: ${entry.path}`);
+    return [url, response];
+  }));
+}
+async function storeShell(responses) {
+  const cache = await caches.open(SHELL);
+  const isHtml = ([url]) => HTML.has(ASSETS.get(url).path);
+  // Navigation treats cached HTML as the sign of a complete shell, so it goes in last.
+  await Promise.all(responses.filter((item) => !isHtml(item)).map(([url, response]) => cache.put(url, response)));
+  await Promise.all(responses.filter(isHtml).map(([url, response]) => cache.put(url, response)));
+}
 async function installRelease() {
   try {
-    const responses = await Promise.all(Array.from(ASSETS, async ([url, entry]) => {
-      // The worker carries its canonical HTML, so navigation proxies cannot bind
-      // modified HTML or a different deployment's HTML to this release's chunks.
-      const response = ['index.html', '404.html'].includes(entry.path)
-        ? new Response(RELEASE.document, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
-        : await fetch(url, { cache: 'reload', redirect: 'error' });
-      if (!response.ok || response.redirected || await digest(response) !== entry.sha256) throw new Error(`Incomplete release: ${entry.path}`);
-      return [url, response];
-    }));
+    const responses = await verifiedShell();
     let recipeResponse;
     try { recipeResponse = await fetch(RECIPE_URL, { cache: 'no-store' }); } catch { /* A previous validated collection may be available. */ }
     const data = await caches.open(DATA);
     if (!(await validRecipes(recipeResponse)) && !(await validRecipes(await data.match(RECIPE_URL)))) throw new Error('No validated recipe collection is available.');
-    const cache = await caches.open(SHELL);
-    await Promise.all(responses.map(([url, response]) => cache.put(url, response)));
+    await storeShell(responses);
     if (await validRecipes(recipeResponse)) await data.put(RECIPE_URL, recipeResponse);
   } catch (error) {
     console.error('Recipe Book offline installation failed:', error);
@@ -46,6 +58,30 @@ async function installRelease() {
     await recoverLegacyNavigation(SCOPE);
     throw error;
   }
+}
+async function networkServesRelease() {
+  // One small request rules out another deployment before the full download.
+  const entry = ASSETS.get(RELEASE_INFO);
+  if (!entry) return true;
+  const response = await fetch(RELEASE_INFO, { cache: 'no-store', redirect: 'error' });
+  return response.ok && !response.redirected && await digest(response) === entry.sha256;
+}
+function repairShell() {
+  // Cache Storage can be deleted while this worker stays active: filtering software
+  // that injects code into service workers does this, and so can browser tools.
+  // Restore the offline copy only while the network still serves this exact release.
+  shellRepair ||= (async () => {
+    try { if (await networkServesRelease()) await storeShell(await verifiedShell()); }
+    catch (error) { console.warn('Recipe Book could not restore its offline copy:', error); }
+    finally { shellRepair = null; }
+  })();
+  return shellRepair;
+}
+async function shellIndex() {
+  return (await caches.open(SHELL)).match(INDEX);
+}
+async function ensureShell() {
+  if (!(await shellIndex())) await repairShell();
 }
 async function cleanupUnusedShells() {
   // An active older worker must never prune the complete waiting release.
@@ -67,6 +103,14 @@ async function recipeResponse(request) {
   const cached = await cache.match(RECIPE_URL);
   return await validRecipes(cached) ? cached : new Response('Recipes unavailable offline.', { status: 503 });
 }
+async function navigationResponse(event) {
+  const cached = await shellIndex();
+  if (cached) return cached;
+  // Without its offline copy this worker must not fail every page load. The network
+  // document and its assets belong to the same deployment, so load them together.
+  event.waitUntil(repairShell());
+  return fetch(event.request);
+}
 async function shellResponse(request, clientId) {
   const url = new URL(request.url); url.search = ''; url.hash = '';
   const preferred = clientReleases.get(clientId);
@@ -76,7 +120,9 @@ async function shellResponse(request, clientId) {
     const cached = await (await caches.open(name)).match(url.href);
     if (cached) return cached;
   }
-  return new Response('This release is unavailable. Reconnect and refresh.', { status: 503 });
+  // Cached bytes always win; the network is used only when no shell holds the file.
+  try { return await fetch(request); }
+  catch { return new Response('This release is unavailable. Reconnect and refresh.', { status: 503 }); }
 }
 self.addEventListener('install', (event) => event.waitUntil(installRelease()));
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
@@ -84,7 +130,7 @@ self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING' && event.source?.id) event.waitUntil(self.skipWaiting());
   if (event.data?.type === 'CLIENT_RELEASE' && event.source?.id && /^[a-f0-9]{24}$/.test(event.data.release)) {
     clientReleases.set(event.source.id, event.data.release);
-    event.waitUntil(cleanupUnusedShells());
+    event.waitUntil(Promise.all([cleanupUnusedShells(), ensureShell()]));
   }
 });
 self.addEventListener('fetch', (event) => {
@@ -93,6 +139,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== new URL(SCOPE).origin || !url.pathname.startsWith(new URL(SCOPE).pathname)) return;
   if (url.pathname === new URL(RECIPE_URL).pathname) event.respondWith(recipeResponse(request));
-  else if (request.mode === 'navigate') event.respondWith((async () => await (await caches.open(SHELL)).match(INDEX) || Response.error())());
+  else if (request.mode === 'navigate') event.respondWith(navigationResponse(event));
   else if (ASSETS.has(`${url.origin}${url.pathname}`) || url.pathname.startsWith(new URL('assets/', SCOPE).pathname)) event.respondWith(shellResponse(request, event.clientId));
 });

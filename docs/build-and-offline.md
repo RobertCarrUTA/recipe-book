@@ -84,6 +84,22 @@ release; unknown or suspended windows cause conservative retention. Installing
 and waiting releases also suspend pruning. A future
 worker activation or client report can complete deferred cleanup.
 
+The shell cache can disappear while its worker stays active. AdGuard's HTTPS
+filtering adds a "content-script service worker" prefix to every worker script.
+That prefix deletes every cache except its own when the worker activates and after
+AdGuard restarts. Browser storage tools can do the same. A worker that rejected
+navigation without its cache made the deployed site fail with `ERR_FAILED` on every
+reload until site data was cleared. Now, when the active release's HTML is missing,
+navigation loads from the network: the network document and its assets come from
+the same deployment. Shell assets missing from every cached shell also use the
+network, and cached bytes always win. A navigation or client release report with
+a missing shell starts one shared repair. The repair first checks the release's
+`build-info.json`, so another deployment costs one small request. It stores the
+release only when every network file matches its hash, with the HTML stored last,
+so another deployment's files are never cached as this release. While offline,
+a missing shell still needs a connection, as with eviction. AdGuard's settings
+were not changed.
+
 The React `useOffline(flush)` hook registers only in a secure production context.
 It exposes `updateReady`, `updating`, `error`, and `refresh()`. A waiting worker
 stays waiting until the user chooses Refresh. The requesting tab flushes durable
@@ -161,6 +177,7 @@ Chromium against loopback servers. It covers `/` and `/recipe-book/`, direct
 navigation/back/reload, all shell entries, offline reload, explicit waiting-worker
 activation, multiple tabs, malformed recipe responses, interrupted installation,
 unavailable or invalid worker scripts alongside unavailable entry assets,
+caches deleted under an active worker and their verified repair,
 malformed structured grocery data, v7 snapshot retention during legacy fallback,
 and upgrades from actual Git objects `3117d47` and `aec6001`. It also stages and
 rebuilds an isolated Pages artifact fixture to prove byte-for-byte reproducibility
