@@ -191,7 +191,6 @@ const reviewedPie = () =>
       rating: { value: 5, count: 1 },
     },
   ])[0];
-});
 it("says 1 review, not 1 reviews", () => {
   act(() => {
     store.patch({ recipes: [...recipes, reviewedPie()] });
