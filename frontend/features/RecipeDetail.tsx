@@ -156,7 +156,7 @@ export function RecipeDetail() {
           <span>
             Rating {recipe.rating.value}
             {recipe.rating.count !== undefined
-              ? ` · ${recipe.rating.count} reviews`
+              ? ` · ${recipe.rating.count} ${Number(recipe.rating.count) === 1 ? "review" : "reviews"}`
               : ""}
           </span>
         )}
@@ -205,8 +205,9 @@ export function RecipeDetail() {
                 className="text-button"
                 key={`${key}-${tag}`}
                 onClick={() => {
+                  // Show exactly the recipes with this tag: no leftover filters.
                   setUi({
-                    filters: { ...state.ui.filters, [key]: [tag] },
+                    filters: { [key]: [tag] },
                     recipeSearch: "",
                     showFavoriteRecipesOnly: false,
                     showSelectedRecipesOnly: false,
