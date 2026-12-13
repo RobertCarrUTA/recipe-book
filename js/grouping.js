@@ -80,6 +80,7 @@ const ingredientGroups = {
   "white chocolate": "Baking",
   "yellow cornmeal": "Baking",
   butter: "Dairy",
+  "almond butter": "Pantry",
   buttermilk: "Dairy",
   "american cheese": "Dairy",
   "american cheese slice": "Dairy",
@@ -142,6 +143,7 @@ const ingredientGroups = {
   bacon: "Meat",
   beef: "Meat",
   chicken: "Meat",
+  "chicken stock": "Pantry",
   chorizo: "Deli Meats",
   "deli ham": "Deli Meats",
   "deli pepperoni": "Deli Meats",
@@ -167,6 +169,7 @@ const ingredientGroups = {
   beans: "Pantry",
   "beef broth": "Pantry",
   broth: "Pantry",
+  stock: "Pantry",
   "chicken broth": "Pantry",
   "coconut oil": "Pantry",
   "coconut milk": "Pantry",
@@ -200,7 +203,15 @@ const ingredientGroups = {
   "sesame oil": "Pantry",
   "sourdough tortillas": "Pantry",
   "tomato sauce": "Pantry",
-  tomatoes: "Pantry",
+  // Fresh tomatoes are produce; canned and dried forms are pantry staples.
+  tomatoes: "Vegetables",
+  "cherry tomatoes": "Vegetables",
+  "canned tomatoes": "Pantry",
+  "crushed tomatoes": "Pantry",
+  "diced tomatoes": "Pantry",
+  "fire-roasted tomatoes": "Pantry",
+  "sun-dried tomatoes": "Pantry",
+  "whole peeled tomatoes": "Pantry",
   "vegetable oil": "Pantry",
   water: "Pantry",
   "wheat sandwich bread": "Pantry",
@@ -265,6 +276,9 @@ const ingredientGroups = {
   oregano: "Spices",
   paprika: "Spices",
   pepper: "Spices",
+  "ground chipotle pepper": "Spices",
+  "serrano pepper": "Vegetables",
+  "chipotle pepper in adobo": "Sauces, Marinades, & Condiments",
   "poppy seeds": "Spices",
   "pumpkin pie spice": "Spices",
   "red pepper flakes": "Spices",
@@ -343,9 +357,7 @@ export function determineGroupForKey(canonicalKey) {
   const keyText = String(canonicalKey || "").toLowerCase();
 
   for (const groupKey of ingredientGroupKeysByLength) {
-    if (keyText.startsWith(groupKey)) {
-      return ingredientGroups[groupKey];
-    }
+    // Whole words only: "egg" must not claim "eggplant", nor "ham" "hamburger buns".
     const pattern = new RegExp("\\b" + escapeRegex(groupKey) + "\\b");
     if (pattern.test(keyText)) {
       return ingredientGroups[groupKey];
