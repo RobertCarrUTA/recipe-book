@@ -38,7 +38,8 @@
     {
       "item": "unsalted butter",
       "quantity": 1,
-      "unit": "tbsp"
+      "unit": "tbsp",
+      "optional": true
     },
     {
       "item": "garlic clove",
@@ -46,12 +47,14 @@
     },
     {
       "item": "fresh thyme sprig",
-      "quantity": 2
+      "quantity": 2,
+      "optional": true
     },
     {
       "item": "flaky salt",
       "quantity": 1,
-      "unit": "pinch"
+      "unit": "pinch",
+      "optional": true
     }
   ],
   "id": "oven-reverse-seared-wagyu-ribeye",

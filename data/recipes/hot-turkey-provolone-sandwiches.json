@@ -61,12 +61,12 @@
     {
       "item": "Dijon mustard",
       "quantity": 1,
-      "unit": "tbsp"
+      "unit": "tsp"
     },
     {
       "item": "low-sodium chicken broth",
-      "quantity": 0.5,
-      "unit": "cup"
+      "quantity": 2,
+      "unit": "tbsp"
     },
     {
       "item": "all-purpose flour",
