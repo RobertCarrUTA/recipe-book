@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
   ChefHat,
@@ -113,6 +113,28 @@ export function RecipeDetail() {
   } = useApp();
   const recipe = state.recipes.find((item) => item.id === state.recipeId);
   const [day, setDay] = useState<DayKey>("monday");
+  // Real links the person clicks: popup blockers (such as AdGuard's) drop a
+  // scripted click on a hidden link while this dialog is open, so no file was
+  // saved even though the app reported a download.
+  const [files, setFiles] = useState<{ text: string; json: string } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!recipe || typeof URL.createObjectURL !== "function") return;
+    const text = URL.createObjectURL(
+      new Blob([exportRecipeAsText(recipe)], {
+        type: "text/plain;charset=utf-8",
+      }),
+    );
+    const json = URL.createObjectURL(
+      new Blob([exportRecipeAsJson(recipe)], { type: "application/json" }),
+    );
+    setFiles({ text, json });
+    return () => {
+      URL.revokeObjectURL(text);
+      URL.revokeObjectURL(json);
+    };
+  }, [recipe]);
   if (!recipe) return null;
   const selected = Boolean(state.runtime.selectedRecipeIds[recipe.id]);
   const favorite = Boolean(state.runtime.favoriteRecipeIds[recipe.id]);
@@ -353,38 +375,24 @@ export function RecipeDetail() {
             <Copy size={16} aria-hidden="true" />
             Copy recipe
           </button>
-          <button
+          <a
             className="button quiet"
-            onClick={() => {
-              try {
-                downloadText(exportRecipeAsText(recipe), `${recipe.id}.txt`);
-                notify("Recipe text downloaded.");
-              } catch {
-                notify("Download failed. Try copying the recipe.");
-              }
-            }}
+            href={files?.text}
+            download={`${recipe.id}.txt`}
+            onClick={() => notify("Recipe text downloaded.")}
           >
             <Download size={16} aria-hidden="true" />
             Text file
-          </button>
-          <button
+          </a>
+          <a
             className="button quiet"
-            onClick={() => {
-              try {
-                downloadText(
-                  exportRecipeAsJson(recipe),
-                  `${recipe.id}.json`,
-                  "application/json",
-                );
-                notify("Recipe JSON downloaded.");
-              } catch {
-                notify("Download failed. Try again.");
-              }
-            }}
+            href={files?.json}
+            download={`${recipe.id}.json`}
+            onClick={() => notify("Recipe JSON downloaded.")}
           >
             <Download size={16} aria-hidden="true" />
             JSON file
-          </button>
+          </a>
           {recipe.link && (
             <a
               className="button quiet"

@@ -179,3 +179,33 @@ it("warns when another tab changes the storage version", () => {
   );
   expect(store.getSnapshot().persistenceError).toMatch(/another tab/);
 });
+it("offers recipe files as real download links and releases them", () => {
+  // jsdom has no blob URLs; provide them for this test only.
+  const urls = URL as unknown as Record<string, unknown>;
+  const original = {
+    create: urls.createObjectURL,
+    revoke: urls.revokeObjectURL,
+  };
+  let created = 0;
+  const revoke = vi.fn();
+  urls.createObjectURL = () => `blob:recipe-${++created}`;
+  urls.revokeObjectURL = revoke;
+  try {
+    act(() => store.openRecipe("bean-soup"));
+    const view = mount();
+    const text = screen.getByRole("link", { name: "Text file" });
+    const json = screen.getByRole("link", { name: "JSON file" });
+    expect(text.getAttribute("download")).toBe("bean-soup.txt");
+    expect(json.getAttribute("download")).toBe("bean-soup.json");
+    expect(text.getAttribute("href")).toMatch(/^blob:/);
+    expect(json.getAttribute("href")).toMatch(/^blob:/);
+    const hrefs = [text.getAttribute("href"), json.getAttribute("href")];
+    view.unmount();
+    expect(revoke.mock.calls.map(([url]) => url)).toEqual(
+      expect.arrayContaining(hrefs),
+    );
+  } finally {
+    urls.createObjectURL = original.create;
+    urls.revokeObjectURL = original.revoke;
+  }
+});
