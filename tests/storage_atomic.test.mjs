@@ -83,6 +83,62 @@ test("a stale tab cannot overwrite a newer snapshot", () => {
   assert.equal(savePersistentState(state("refreshed"), first), true);
 });
 
+test("an idle tab adopts another tab's valid snapshot without writing", () => {
+  const first = memoryStorage();
+  const second = { getItem: first.getItem.bind(first), setItem: first.setItem.bind(first), removeItem: first.removeItem.bind(first) };
+  restorePersistentState(first);
+  restorePersistentState(second);
+  const seen = first.getItem(storageKeys.snapshot);
+  assert.equal(savePersistentState(state("newer"), second), true);
+  const writes = first.writes.length;
+  const next = first.getItem(storageKeys.snapshot);
+  assert.deepEqual(persistence.adoptPersistentState(seen, next, first).selectedRecipeIds, { newer: true });
+  assert.equal(first.writes.length, writes);
+  assert.equal(savePersistentState(state("adopted"), first), true);
+});
+
+test("adoption refuses a save whose predecessor this tab never saw", () => {
+  const first = memoryStorage();
+  const second = { getItem: first.getItem.bind(first), setItem: first.setItem.bind(first), removeItem: first.removeItem.bind(first) };
+  restorePersistentState(first);
+  restorePersistentState(second);
+  assert.equal(savePersistentState(state("unseen"), second), true);
+  const unseen = first.getItem(storageKeys.snapshot);
+  assert.equal(savePersistentState(state("latest"), second), true);
+  const latest = first.getItem(storageKeys.snapshot);
+  assert.equal(persistence.adoptPersistentState(unseen, latest, first), null);
+  assert.equal(persistence.adoptPersistentState(null, latest, first), null);
+  assert.equal(savePersistentState(state("stale"), first), false);
+});
+
+test("adoption refuses missing, corrupt and future snapshots and keeps them", () => {
+  for (const raw of [null, '{broken', '{"storageVersion":999,"data":{}}']) {
+    const storage = memoryStorage();
+    restorePersistentState(storage);
+    const seen = storage.getItem(storageKeys.snapshot);
+    const writes = storage.writes.length;
+    assert.equal(persistence.adoptPersistentState(seen, raw, storage), null);
+    assert.equal(storage.writes.length, writes);
+    assert.equal(storage.getItem(storageKeys.snapshot), seen);
+  }
+});
+
+test("late storage events chain in order and each brings in only its own save", () => {
+  const first = memoryStorage();
+  const second = { getItem: first.getItem.bind(first), setItem: first.setItem.bind(first), removeItem: first.removeItem.bind(first) };
+  restorePersistentState(first);
+  restorePersistentState(second);
+  const s0 = first.getItem(storageKeys.snapshot);
+  assert.equal(savePersistentState(state("one"), second), true);
+  const s1 = first.getItem(storageKeys.snapshot);
+  assert.equal(savePersistentState(state("two"), second), true);
+  const s2 = first.getItem(storageKeys.snapshot);
+  // Both events arrive after the second save is already in storage.
+  assert.deepEqual(persistence.adoptPersistentState(s0, s1, first).selectedRecipeIds, { one: true });
+  assert.deepEqual(persistence.adoptPersistentState(s1, s2, first).selectedRecipeIds, { two: true });
+  assert.equal(savePersistentState(state("mine"), first), true);
+});
+
 test("future and malformed snapshots are preserved rather than overwritten", () => {
   for (const raw of ['{"storageVersion":999,"data":{}}', '{broken']) {
     const storage = memoryStorage({ [storageKeys.snapshot]: raw });
