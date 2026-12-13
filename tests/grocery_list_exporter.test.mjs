@@ -70,3 +70,12 @@ test("createGroceryListText can copy a grouped visible shopping list", () => {
     ].join("\n")
   );
 });
+
+test("the copied list is ordered by the names shown, including manual items", () => {
+  const runtime = createRecipeRuntimeState();
+  selectAllRecipes(runtime, recipes);
+  addManualGroceryItem(runtime, "Zucchini", { id: "a" });
+  addManualGroceryItem(runtime, "Apples", { id: "b" });
+  const lines = createGroceryListText(runtime, { groupItems: false }).split("\n").filter((line) => line.startsWith("["));
+  assert.deepEqual(lines.map((line) => line.replace(/^\[.\] /, "").split(" - ")[0]), ["Apples", "kidney beans", "yellow onion", "Zucchini"]);
+});

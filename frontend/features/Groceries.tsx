@@ -23,6 +23,7 @@ import {
   formatTotalsForKey,
   getDisplayNotes,
   getGroceryExportEntries,
+  sortGroceryEntries,
   getGrocerySourceDetail,
   getSortedGrocerySources,
   isManualGroceryItemKey,
@@ -77,11 +78,9 @@ export function Groceries() {
     }
     return sortGroceryGroups([...groups.keys()]).map((name: string) => ({
       name,
-      entries: (groups.get(name) || []).sort((a, b) =>
-        a.canonicalKey.localeCompare(b.canonicalKey),
-      ),
+      entries: sortGroceryEntries(groups.get(name) || [], runtime),
     }));
-  }, [entries, ui.groupItems]);
+  }, [entries, runtime, ui.groupItems]);
 
   function addItem(event: FormEvent) {
     event.preventDefault();

@@ -105,6 +105,19 @@ function selectSoup(store: AppStore, multiplier = 1) {
 }
 
 describe("Groceries", () => {
+  it("orders items by the names shown, not their internal ids", async () => {
+    setup("grocery", (store) =>
+      store.mutate((draft) => {
+        addManualGroceryItem(draft.runtime, "Zucchini", { id: "a" });
+        addManualGroceryItem(draft.runtime, "Apples", { id: "b" });
+      }),
+    );
+    const names = Array.from(
+      document.querySelectorAll(".kitchen-item-name"),
+      (node) => node.textContent,
+    );
+    expect(names.indexOf("Apples")).toBeLessThan(names.indexOf("Zucchini"));
+  });
   it("adds and removes manual items without interpreting markup", async () => {
     const { user, store } = setup("grocery");
     const field = screen.getByRole("textbox", { name: "Add grocery item" });
