@@ -121,18 +121,25 @@ export function RecipeDetail() {
   );
   useEffect(() => {
     if (!recipe || typeof URL.createObjectURL !== "function") return;
-    const text = URL.createObjectURL(
-      new Blob([exportRecipeAsText(recipe)], {
-        type: "text/plain;charset=utf-8",
-      }),
-    );
-    const json = URL.createObjectURL(
-      new Blob([exportRecipeAsJson(recipe)], { type: "application/json" }),
-    );
-    setFiles({ text, json });
+    let text = "";
+    let json = "";
+    try {
+      text = URL.createObjectURL(
+        new Blob([exportRecipeAsText(recipe)], {
+          type: "text/plain;charset=utf-8",
+        }),
+      );
+      json = URL.createObjectURL(
+        new Blob([exportRecipeAsJson(recipe)], { type: "application/json" }),
+      );
+      setFiles({ text, json });
+    } catch {
+      setFiles(null);
+    }
     return () => {
-      URL.revokeObjectURL(text);
-      URL.revokeObjectURL(json);
+      setFiles(null);
+      if (text) URL.revokeObjectURL(text);
+      if (json) URL.revokeObjectURL(json);
     };
   }, [recipe]);
   if (!recipe) return null;
@@ -379,7 +386,13 @@ export function RecipeDetail() {
             className="button quiet"
             href={files?.text}
             download={`${recipe.id}.txt`}
-            onClick={() => notify("Recipe text downloaded.")}
+            onClick={(event) => {
+              if (files) notify("Recipe text downloaded.");
+              else {
+                event.preventDefault();
+                notify("Download failed. Try copying the recipe.");
+              }
+            }}
           >
             <Download size={16} aria-hidden="true" />
             Text file
@@ -388,7 +401,13 @@ export function RecipeDetail() {
             className="button quiet"
             href={files?.json}
             download={`${recipe.id}.json`}
-            onClick={() => notify("Recipe JSON downloaded.")}
+            onClick={(event) => {
+              if (files) notify("Recipe JSON downloaded.");
+              else {
+                event.preventDefault();
+                notify("Download failed. Try copying the recipe.");
+              }
+            }}
           >
             <Download size={16} aria-hidden="true" />
             JSON file
