@@ -14204,7 +14204,7 @@
     "groceryIngredients": [
       {
         "display": "A5 Wagyu blended beef burger patty",
-        "item": "ground beef",
+        "item": "A5 Wagyu burger patty",
         "original": "A5 Wagyu blended beef burger patty",
         "quantity": 1
       },
@@ -16335,8 +16335,7 @@
         "unit": "oz"
       },
       {
-        "display": "speck",
-        "item": "prosciutto",
+        "item": "speck",
         "quantity": 2,
         "unit": "oz"
       },
