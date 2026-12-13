@@ -50,6 +50,13 @@
       }
     },
     {
+      "item": "a5 wagyu burger patty",
+      "canonical": {
+        "base": "a5 wagyu burger patty",
+        "display": "a5 wagyu burger patty"
+      }
+    },
+    {
       "item": "active dry or instant yeast",
       "canonical": {
         "base": "active dry or instant yeast",
@@ -1250,6 +1257,13 @@
       "canonical": {
         "base": "garlic powder",
         "display": "garlic powder"
+      }
+    },
+    {
+      "item": "giardiniera",
+      "canonical": {
+        "base": "giardiniera",
+        "display": "giardiniera"
       }
     },
     {
@@ -2742,17 +2756,17 @@
       }
     },
     {
-      "item": "sourdough tortillas",
-      "canonical": {
-        "base": "sourdough tortillas",
-        "display": "sourdough tortillas"
-      }
-    },
-    {
       "item": "soy sauce",
       "canonical": {
         "base": "soy sauce",
         "display": "soy sauce"
+      }
+    },
+    {
+      "item": "speck",
+      "canonical": {
+        "base": "speck",
+        "display": "speck"
       }
     },
     {
