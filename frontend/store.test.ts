@@ -278,6 +278,27 @@ describe("two open tabs", () => {
     expect(saved().favoriteRecipeIds).toEqual({ "rice-bowl": true });
     expect(saved().mealPlan.days.tuesday).toEqual(["rice-bowl"]);
   });
+  it("keeps grocery checks for recipes only the other tab's catalog knows", () => {
+    const { here, saveInOther } = openTabs();
+    here.patch({ recipes: [recipes[0]] });
+    saveInOther((other) => {
+      other.setSelected(recipes[1], true);
+      other.mutate((draft) => {
+        draft.runtime.groceryCheckedByKey.rice = true;
+      });
+    });
+    here.navigate("plan");
+    vi.advanceTimersByTime(200);
+    expect(saved().groceryCheckedByKey).toEqual({ rice: true });
+    // Changing this tab's list still keeps the other catalog's check.
+    here.setSelected(recipes[0], true);
+    vi.advanceTimersByTime(200);
+    expect(saved().groceryCheckedByKey).toEqual({ rice: true });
+    expect(saved().selectedRecipeIds).toEqual({
+      "rice-bowl": true,
+      "bean-soup": true,
+    });
+  });
   it("still warns instead of overwriting when this tab has unsaved changes", () => {
     const { here, saveInOther } = openTabs();
     here.setFavorite(recipes[0], true);

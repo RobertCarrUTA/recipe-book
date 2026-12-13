@@ -121,12 +121,14 @@
     {
       "item": "almond butter",
       "quantity": 3,
-      "unit": "tbsp"
+      "unit": "tbsp",
+      "optional": true
     },
     {
       "item": "avocado oil or coconut oil",
       "quantity": 2,
-      "unit": "tbsp"
+      "unit": "tbsp",
+      "optional": true
     }
   ],
   "id": "brown-butter-blueberry-crumble-cake",
