@@ -37,12 +37,12 @@
     },
     {
       "item": "fresh ginger",
-      "quantity": 1,
-      "unit": "tbsp"
+      "quantity": 1.5,
+      "unit": "tsp"
     },
     {
       "item": "green onion",
-      "quantity": 6
+      "quantity": 3
     },
     {
       "item": "fresh shiitake or cremini mushrooms",

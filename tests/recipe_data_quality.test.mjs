@@ -201,3 +201,52 @@ test("editorial collections are assigned only to the fifteen individually review
     ]);
   }
 });
+
+test("grocery entries are optional when every ingredient line naming them is optional", async () => {
+  const words = (text) => String(text).toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter((word) => word.length > 2);
+  const required = [];
+  for (const recipe of await loadRawRecipes()) {
+    recipe.groceryIngredients.forEach((entry, index) => {
+      const notes = [entry.note, ...(entry.notes || [])].join(" ");
+      if (entry.optional || /\boptional\b/i.test(notes)) return;
+      const keys = words(entry.display || entry.item);
+      const lines = recipe.ingredients.filter((line) => {
+        const lineWords = new Set(words(line));
+        return keys.length && keys.every((key) => lineWords.has(key) || lineWords.has(`${key}s`) || lineWords.has(key.replace(/s$/, "")));
+      });
+      if (lines.length && lines.every((line) => /\boptional\b/i.test(line))) required.push(`${recipe.id} groceryIngredients[${index}] ${entry.item}`);
+    });
+  }
+  assert.deepEqual(required, []);
+});
+
+test("corrected shopping-list entries agree with their ingredient lines", async () => {
+  const recipes = new Map((await loadRawRecipes()).map((recipe) => [recipe.id, recipe]));
+  const entry = (id, item) => recipes.get(id).groceryIngredients.filter((candidate) => candidate.item === item);
+  const expectations = [
+    ["skillet-meatball-subs", "red wine vinegar", [{ quantity: 0.5, unit: "tsp" }]],
+    ["hot-turkey-provolone-sandwiches", "Dijon mustard", [{ quantity: 1, unit: "tsp" }]],
+    ["hot-turkey-provolone-sandwiches", "low-sodium chicken broth", [{ quantity: 2, unit: "tbsp" }]],
+    ["hot-honey-chicken-cutlet-sandwiches", "honey", [{ quantity: 4, unit: "tsp" }]],
+    ["nashville-hot-chicken-sandwich", "Louisiana-style cayenne hot sauce", [{ quantity: 1, unit: "tbsp" }, { quantity: 0.5, unit: "tsp" }]],
+    ["nashville-hot-chicken-sandwich", "mayonnaise", [{ quantity: 2, unit: "tbsp" }]],
+    ["korean-bbq-bulgogi", "fresh ginger", [{ quantity: 1.5, unit: "tsp" }]],
+    ["korean-bbq-bulgogi", "green onion", [{ quantity: 3, unit: undefined }]],
+    ["banana-coffee-cake-pancakes", "banana", [{ quantity: { max: 3, min: 2 }, unit: undefined }]],
+    ["carne-asada-burritos-with-crispy-potatoes-and-roasted-arbol-tomatillo-drip-hot-sauce", "kosher salt", [{ quantity: 5.125, unit: "tsp" }]],
+    ["carne-asada-burritos-with-crispy-potatoes-and-roasted-arbol-tomatillo-drip-hot-sauce", "black pepper", [{ quantity: 1.375, unit: "tsp" }]],
+    ["sourdough-tortilla-smash-burger-tacos", "sourdough tortillas", []],
+    ["cold-italian-grinder-sandwiches", "pickles", []],
+    ["cold-italian-grinder-sandwiches", "giardiniera", [{ quantity: 12, unit: "oz" }]],
+  ];
+  for (const [id, item, expected] of expectations) {
+    assert.deepEqual(entry(id, item).map(({ quantity, unit }) => ({ quantity, unit })), expected, `${id} ${item}`);
+  }
+  assert.match(recipes.get("pan-seared-steak-garlic-butter").ingredients[0], /^1 lb .*\(1 steak\)/);
+  // Optional lines the name-matching check above cannot pair with their entries.
+  const optional = (id, item) => recipes.get(id).groceryIngredients.filter((candidate) => candidate.item === item).map((candidate) => candidate.optional === true);
+  assert.deepEqual(optional("cured-meat-cheese-snack-plate", "yellow onion"), [true]);
+  assert.deepEqual(optional("pickle-cheddar-sandwich", "yellow onion"), [true]);
+  assert.deepEqual(optional("brown-butter-blueberry-crumble-cake", "almond butter"), [true]);
+  assert.deepEqual(optional("brown-butter-blueberry-crumble-cake", "avocado oil or coconut oil"), [true]);
+});

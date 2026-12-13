@@ -646,7 +646,7 @@
       "steak"
     ],
     "cookTime": "15 minutes",
-    "description": "This pan-seared steak with garlic butter delivers steakhouse-quality flavor at home. The steaks are beautifully seared on the outside, tender on the inside, and finished with an aromatic garlic butter baste.",
+    "description": "This pan-seared steak with garlic butter delivers steakhouse-quality flavor at home. The steak is beautifully seared on the outside, tender on the inside, and finished with an aromatic garlic butter baste.",
     "equipment": [
       "Cast iron skillet",
       "Tongs",
@@ -656,7 +656,7 @@
     "groceryIngredients": [
       {
         "item": "steak",
-        "note": "2 steaks",
+        "note": "1 steak",
         "quantity": 1,
         "unit": "lb"
       },
@@ -693,7 +693,7 @@
     ],
     "id": "pan-seared-steak-garlic-butter",
     "ingredients": [
-      "1 lb New York strip steaks (2 steaks), ribeye, or top sirloin steaks (about 1 1/4-inch thick)",
+      "1 lb New York strip steak (1 steak), ribeye, or top sirloin steak (about 1 1/4-inch thick)",
       "1/4 tablespoon vegetable oil or other high-heat cooking oil",
       "3/4 teaspoon sea salt",
       "1/2 teaspoon freshly ground black pepper",
@@ -702,17 +702,17 @@
       "1/2 sprig fresh rosemary"
     ],
     "instructions": [
-      "Thoroughly pat steaks dry with paper towels. Just before cooking, season generously with salt and black pepper.",
+      "Thoroughly pat the steak dry with paper towels. Just before cooking, season generously with salt and black pepper.",
       "Heat a cast iron skillet over medium-high heat until very hot. Add oil and swirl to coat the pan.",
-      "Add steaks to the skillet and sear on the first side for about 4 minutes until a deep brown crust forms. Flip and cook another 3-4 minutes.",
-      "Using tongs, turn steaks onto their sides to render and sear the fat edges, about 1 minute per edge.",
-      "Reduce heat to medium. Add butter, garlic, and rosemary to the pan. Tilt the pan and spoon the melted butter over the steaks continuously for about 1 minute, until the steaks are 5-10°F below desired doneness.",
-      "Transfer steaks to a cutting board, loosely cover, and rest for 10 minutes before slicing. Spoon extra garlic butter over the steaks to serve."
+      "Add the steak to the skillet and sear on the first side for about 4 minutes until a deep brown crust forms. Flip and cook another 3-4 minutes.",
+      "Using tongs, turn the steak onto its sides to render and sear the fat edges, about 1 minute per edge.",
+      "Reduce heat to medium. Add butter, garlic, and rosemary to the pan. Tilt the pan and spoon the melted butter over the steak continuously for about 1 minute, until the steak is 5-10°F below desired doneness.",
+      "Transfer the steak to a cutting board, loosely cover, and rest for 10 minutes before slicing. Spoon extra garlic butter over the steak to serve."
     ],
     "link": "https://natashaskitchen.com/pan-seared-steak/",
     "notes": [
       "Doneness Guide: Medium-rare remove at 125°F (final 130°F); Medium remove at 135°F (final 140°F); Medium-well remove at 145°F (final 150°F); Well-done remove at 155°F (final 160°F).",
-      "The internal temperature will continue to rise while the steaks rest.",
+      "The internal temperature will continue to rise while the steak rests.",
       "Serve sliced against the grain for maximum tenderness."
     ],
     "nutrition": {
@@ -5486,12 +5486,14 @@
       {
         "item": "almond butter",
         "quantity": 3,
-        "unit": "tbsp"
+        "unit": "tbsp",
+        "optional": true
       },
       {
         "item": "avocado oil or coconut oil",
         "quantity": 2,
-        "unit": "tbsp"
+        "unit": "tbsp",
+        "optional": true
       }
     ],
     "id": "brown-butter-blueberry-crumble-cake",
@@ -5641,8 +5643,7 @@
         "quantity": {
           "max": 3,
           "min": 2
-        },
-        "unit": "cup"
+        }
       },
       {
         "item": "egg",
@@ -8432,10 +8433,6 @@
       },
       {
         "item": "pickles"
-      },
-      {
-        "item": "sourdough tortillas",
-        "quantity": 4
       }
     ],
     "id": "sourdough-tortilla-smash-burger-tacos",
@@ -9691,7 +9688,8 @@
       {
         "item": "unsalted butter",
         "quantity": 1,
-        "unit": "tbsp"
+        "unit": "tbsp",
+        "optional": true
       },
       {
         "item": "garlic clove",
@@ -9699,12 +9697,14 @@
       },
       {
         "item": "fresh thyme sprig",
-        "quantity": 2
+        "quantity": 2,
+        "optional": true
       },
       {
         "item": "flaky salt",
         "quantity": 1,
-        "unit": "pinch"
+        "unit": "pinch",
+        "optional": true
       }
     ],
     "id": "oven-reverse-seared-wagyu-ribeye",
@@ -9834,7 +9834,7 @@
       },
       {
         "item": "Louisiana-style cayenne hot sauce",
-        "quantity": 1,
+        "quantity": 0.5,
         "unit": "tsp"
       },
       {
@@ -9914,7 +9914,8 @@
       {
         "item": "MSG",
         "quantity": 0.125,
-        "unit": "tsp"
+        "unit": "tsp",
+        "optional": true
       },
       {
         "item": "neutral frying oil",
@@ -9942,8 +9943,8 @@
       },
       {
         "item": "mayonnaise",
-        "quantity": 0.25,
-        "unit": "cup"
+        "quantity": 2,
+        "unit": "tbsp"
       },
       {
         "item": "apple cider vinegar",
@@ -10186,7 +10187,8 @@
       {
         "item": "MSG",
         "quantity": 0.125,
-        "unit": "tsp"
+        "unit": "tsp",
+        "optional": true
       },
       {
         "item": "unsalted butter",
@@ -10196,7 +10198,8 @@
       {
         "item": "beef tallow or neutral oil",
         "quantity": 1,
-        "unit": "tsp"
+        "unit": "tsp",
+        "optional": true
       }
     ],
     "id": "double-onion-smash-burgers",
@@ -10978,8 +10981,8 @@
       },
       {
         "item": "honey",
-        "quantity": 1.5,
-        "unit": "tbsp"
+        "quantity": 4,
+        "unit": "tsp"
       }
     ],
     "id": "hot-honey-chicken-cutlet-sandwiches",
@@ -11312,12 +11315,12 @@
       },
       {
         "item": "fresh ginger",
-        "quantity": 1,
-        "unit": "tbsp"
+        "quantity": 1.5,
+        "unit": "tsp"
       },
       {
         "item": "green onion",
-        "quantity": 6
+        "quantity": 3
       },
       {
         "item": "fresh shiitake or cremini mushrooms",
@@ -11835,7 +11838,7 @@
       },
       {
         "item": "red wine vinegar",
-        "quantity": 1,
+        "quantity": 0.5,
         "unit": "tsp"
       },
       {
@@ -12257,12 +12260,12 @@
       {
         "item": "Dijon mustard",
         "quantity": 1,
-        "unit": "tbsp"
+        "unit": "tsp"
       },
       {
         "item": "low-sodium chicken broth",
-        "quantity": 0.5,
-        "unit": "cup"
+        "quantity": 2,
+        "unit": "tbsp"
       },
       {
         "item": "all-purpose flour",
@@ -12480,7 +12483,7 @@
       },
       {
         "display": "mild or hot giardiniera",
-        "item": "pickles",
+        "item": "giardiniera",
         "quantity": 12,
         "unit": "oz"
       },
@@ -13641,7 +13644,7 @@
       },
       {
         "item": "black pepper",
-        "quantity": 1.5,
+        "quantity": 1.375,
         "unit": "tsp"
       },
       {
@@ -13704,8 +13707,8 @@
       },
       {
         "item": "kosher salt",
-        "quantity": 1.5,
-        "unit": "tbsp"
+        "quantity": 5.125,
+        "unit": "tsp"
       },
       {
         "item": "large 12-inch burrito-size flour tortilla",
@@ -14840,7 +14843,8 @@
       },
       {
         "item": "yellow onion",
-        "quantity": 0.0625
+        "quantity": 0.0625,
+        "optional": true
       },
       {
         "item": "mayonnaise",
@@ -14941,7 +14945,8 @@
       },
       {
         "item": "yellow onion",
-        "quantity": 0.0625
+        "quantity": 0.0625,
+        "optional": true
       },
       {
         "item": "mayonnaise",
