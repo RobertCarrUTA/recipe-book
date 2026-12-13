@@ -25,13 +25,13 @@ async function validRecipes(response) {
     return validRecipeCollection(await response.clone().json());
   } catch { return false; }
 }
-async function verifiedShell() {
+async function verifiedShell(cacheMode) {
   return Promise.all(Array.from(ASSETS, async ([url, entry]) => {
     // The worker carries its canonical HTML, so navigation proxies cannot bind
     // modified HTML or a different deployment's HTML to this release's chunks.
     const response = HTML.has(entry.path)
       ? new Response(RELEASE.document, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
-      : await fetch(url, { cache: 'reload', redirect: 'error' });
+      : await fetch(url, { cache: cacheMode, redirect: 'error' });
     if (!response.ok || response.redirected || await digest(response) !== entry.sha256) throw new Error(`Incomplete release: ${entry.path}`);
     return [url, response];
   }));
@@ -45,7 +45,7 @@ async function storeShell(responses) {
 }
 async function installRelease() {
   try {
-    const responses = await verifiedShell();
+    const responses = await verifiedShell('reload');
     let recipeResponse;
     try { recipeResponse = await fetch(RECIPE_URL, { cache: 'no-store' }); } catch { /* A previous validated collection may be available. */ }
     const data = await caches.open(DATA);
@@ -69,6 +69,12 @@ async function networkServesRelease() {
 async function shellIndex() {
   return (await caches.open(SHELL)).match(INDEX);
 }
+async function restoreShell() {
+  // Restore the shell only while the network still serves this exact release. The
+  // reporting page has just loaded most of these files, so revalidate them instead
+  // of downloading them again; the hashes still decide what is stored.
+  if (!(await shellIndex()) && await networkServesRelease()) await storeShell(await verifiedShell('no-cache'));
+}
 async function restoreRecipes() {
   const data = await caches.open(DATA);
   if (await data.match(RECIPE_URL)) return;
@@ -78,20 +84,21 @@ async function restoreRecipes() {
 function repairOfflineCopy() {
   // Cache Storage can be deleted while this worker stays active: filtering software
   // that injects code into service workers does this, and so can browser tools.
-  // Restore the shell only while the network still serves this exact release.
+  // The shell and the recipes are restored independently, so one failing keeps the other.
   offlineRepair ||= (async () => {
     try {
-      if (!(await shellIndex()) && await networkServesRelease()) await storeShell(await verifiedShell());
-      await restoreRecipes();
-    } catch (error) { console.warn('Recipe Book could not restore its offline copy:', error); }
-    finally { offlineRepair = null; }
+      for (const result of await Promise.allSettled([restoreShell(), restoreRecipes()])) {
+        if (result.status === 'rejected') console.warn('Recipe Book could not restore its offline copy:', result.reason);
+      }
+    } finally { offlineRepair = null; }
   })();
   return offlineRepair;
 }
 function activationSettled() {
   // Code injected ahead of this worker can delete caches inside its own activate
   // handler, after a client has already reported. Check once activation is over.
-  const worker = self.serviceWorker;
+  // Firefox lacks self.serviceWorker; while this worker activates it is registration.active.
+  const worker = self.serviceWorker ?? self.registration.active;
   if (!worker || ['activated', 'redundant'].includes(worker.state)) return Promise.resolve();
   return new Promise((resolve) => worker.addEventListener('statechange', () => {
     if (['activated', 'redundant'].includes(worker.state)) resolve();
@@ -121,13 +128,16 @@ async function recipeResponse(request) {
   const cached = await cache.match(RECIPE_URL);
   return await validRecipes(cached) ? cached : new Response('Recipes unavailable offline.', { status: 503 });
 }
-async function navigationResponse(event) {
+async function navigationResponse(request) {
   const cached = await shellIndex();
   if (cached) return cached;
-  // Without its offline copy this worker must not fail every page load. The network
-  // document and its assets belong to the same deployment, so load them together.
-  event.waitUntil(repairOfflineCopy());
-  return fetch(event.request);
+  // Without its offline copy this worker must not fail every page load. The page's
+  // release report restores the copy once the page has loaded its own files.
+  try { return await fetch(request); }
+  catch {
+    // Say why instead of the browser's generic ERR_FAILED page.
+    return new Response('Recipe Book is offline and this browser no longer has its saved copy. Reconnect and refresh.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+  }
 }
 async function shellResponse(request, clientId) {
   const url = new URL(request.url); url.search = ''; url.hash = '';
@@ -157,6 +167,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== new URL(SCOPE).origin || !url.pathname.startsWith(new URL(SCOPE).pathname)) return;
   if (url.pathname === new URL(RECIPE_URL).pathname) event.respondWith(recipeResponse(request));
-  else if (request.mode === 'navigate') event.respondWith(navigationResponse(event));
+  else if (request.mode === 'navigate') event.respondWith(navigationResponse(request));
   else if (ASSETS.has(`${url.origin}${url.pathname}`) || url.pathname.startsWith(new URL('assets/', SCOPE).pathname)) event.respondWith(shellResponse(request, event.clientId));
 });

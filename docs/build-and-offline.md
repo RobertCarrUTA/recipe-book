@@ -90,16 +90,20 @@ That prefix deletes every cache except its own when the worker activates and aft
 AdGuard restarts. Browser storage tools can do the same. A worker that rejected
 navigation without its cache made the deployed site fail with `ERR_FAILED` on every
 reload until site data was cleared. Now, when the active release's HTML is missing,
-navigation loads from the network: the network document and its assets come from
-the same deployment. Shell assets missing from every cached shell also use the
-network, and cached bytes always win. A navigation or client release report with
-a missing shell starts one shared repair. A report checks only after the worker
-finishes activating, because the injected prefix deletes caches during activation. The repair first checks the release's
-`build-info.json`, so another deployment costs one small request. It stores the
-release only when every network file matches its hash, with the HTML stored last,
-so another deployment's files are never cached as this release. The same repair
-restores a missing recipe collection through the normal validation. While offline,
-a missing shell still needs a connection, as with eviction. AdGuard's settings
+navigation loads from the network. Shell assets missing from every cached shell
+also use the network, and cached bytes always win. Each client release report,
+which every page sends once the app has started, runs one shared repair, and only
+after the worker finishes activating, because the injected prefix deletes caches
+during activation. Firefox has no `self.serviceWorker`, so the worker then waits
+on `registration.active`. The repair restores a missing shell and, independently,
+a missing recipe collection through the normal validation. For the shell it first
+checks the release's `build-info.json`, so while another deployment is live each
+report costs one small request instead of a download. It revalidates the files
+the page has just loaded rather than downloading them again, and stores the
+release only when every file matches its hash, HTML last, so neither another
+deployment's files nor a partial shell is cached as this release. While offline,
+a missing shell still needs a connection, as with eviction; navigation then
+answers with a 503 explanation instead of a network error. AdGuard's settings
 were not changed.
 
 The React `useOffline(flush)` hook registers only in a secure production context.

@@ -124,29 +124,33 @@ function dispatch(h,type,init){
 const navigate=(h,url)=>dispatch(h,'fetch',{request:{method:'GET',url,mode:'navigate'},clientId:''});
 async function deleteEveryCache(h){for(const name of await h.caches.keys())await h.caches.delete(name);}
 
-test('a deleted offline copy loads pages from the network and restores the verified shell',async()=>{
+const report=(h,id='tab')=>dispatch(h,'message',{data:{type:'CLIENT_RELEASE',release},source:{id}});
+
+test('a deleted offline copy loads pages from the network until a report restores the verified shell',async()=>{
   const requests=[];
-  const h=harness(async input=>{const url=target(input);requests.push(url);if(url.endsWith('recipes.json'))return recipes();if(url.endsWith('.js'))return new Response('complete app');return new Response('network page',{status:404});});
+  const h=harness(async(input,init)=>{const url=target(input);requests.push({url,cache:init?.cache});if(url.endsWith('recipes.json'))return recipes();if(url.endsWith('.js'))return new Response('complete app');return new Response('network page',{status:404});});
   await h.context.installRelease();
   // Filtering software that injects code into service workers deletes every cache but its own.
-  await deleteEveryCache(h);
-  const first=navigate(h,`${scope}chicken-fried-steak`),second=navigate(h,`${scope}`);
-  const page=await first.response();
+  await deleteEveryCache(h);requests.length=0;
+  const visit=navigate(h,`${scope}chicken-fried-steak`);
+  const page=await visit.response();
   assert.equal(page.status,404);assert.equal(await page.text(),'network page');
-  await first.settled();await second.settled();
-  assert.equal(requests.filter(url=>url.endsWith('app-hash.js')).length,2,'Concurrent navigations share one repair.');
+  await visit.settled();
+  assert.deepEqual(requests.map(item=>item.url),[`${scope}chicken-fried-steak`],'Navigation leaves the repair to the page report.');
+  await Promise.all([report(h,'one').settled(),report(h,'two').settled()]);
+  const chunks=requests.filter(item=>item.url.endsWith('app-hash.js'));
+  assert.equal(chunks.length,1,'Concurrent reports share one repair.');
+  assert.equal(chunks[0].cache,'no-cache','The repair revalidates what the page just loaded.');
   const shell=await h.caches.open(`${prefix}shell-${release}`);
   assert.equal(await(await shell.match(`${scope}index.html`)).text(),'complete shell');
   assert.equal(await(await shell.match(`${scope}assets/app-hash.js`)).text(),'complete app');
-  const cached=navigate(h,`${scope}`);
-  assert.equal(await(await cached.response()).text(),'complete shell');
-  assert.equal(requests.filter(url=>!url.endsWith('app-hash.js')&&!url.endsWith('recipes.json')).length,2);
+  assert.equal(await(await navigate(h,`${scope}`).response()).text(),'complete shell');
 });
 test('a different deployment on the network is shown but never cached as this release',async()=>{
   const h=harness(async input=>new Response(target(input).endsWith('.js')?'newer app':'newer page'));
   const visit=navigate(h,`${scope}`);
   assert.equal(await(await visit.response()).text(),'newer page');
-  await visit.settled();
+  await visit.settled();await report(h).settled();
   const shell=await h.caches.open(`${prefix}shell-${release}`);
   assert.equal(await shell.match(`${scope}index.html`),undefined);
   assert.equal(await shell.match(`${scope}assets/app-hash.js`),undefined);
@@ -155,16 +159,15 @@ test('another deployment on the network costs the repair one small request',asyn
   const requests=[];const info='{"release":"aaaaaaaaaaaaaaaaaaaaaaaa"}';
   const withInfo={...config,shell:[...config.shell,{path:'build-info.json',sha256:sha256(info)}]};
   const h=harness(async input=>{const url=target(input);requests.push(url);return new Response(url.endsWith('build-info.json')?'{"release":"bbbbbbbbbbbbbbbbbbbbbbbb"}':'newer page');},withInfo);
-  const visit=navigate(h,`${scope}`);await visit.settled();
-  assert.deepEqual(requests.filter(url=>!url.endsWith('recipes.json')).sort(),[`${scope}`,`${scope}build-info.json`]);
+  await report(h).settled();
+  assert.deepEqual(requests.filter(url=>!url.endsWith('recipes.json')),[`${scope}build-info.json`]);
   const same=harness(async input=>{const url=target(input);return new Response(url.endsWith('build-info.json')?info:url.endsWith('.js')?'complete app':'network page');},withInfo);
-  await navigate(same,`${scope}`).settled();
+  await report(same).settled();
   assert.equal(await(await(await same.caches.open(`${prefix}shell-${release}`)).match(`${scope}build-info.json`)).text(),info);
 });
 test('a client report restores a deleted shell and recipes before the next offline visit',async()=>{
   const h=harness();
-  const report=dispatch(h,'message',{data:{type:'CLIENT_RELEASE',release},source:{id:'tab'}});
-  await report.settled();
+  await report(h).settled();
   const shell=await h.caches.open(`${prefix}shell-${release}`);
   assert.equal(await(await shell.match(`${scope}index.html`)).text(),'complete shell');
   assert.equal(await(await shell.match(`${scope}assets/app-hash.js`)).text(),'complete app');
@@ -173,22 +176,42 @@ test('a client report restores a deleted shell and recipes before the next offli
 });
 test('repair never stores an invalid recipe collection',async()=>{
   const h=harness(async input=>target(input).endsWith('recipes.json')?new Response('<html>portal</html>',{headers:{'content-type':'text/html'}}):new Response(target(input).endsWith('.js')?'complete app':'complete shell'));
-  await dispatch(h,'message',{data:{type:'CLIENT_RELEASE',release},source:{id:'tab'}}).settled();
+  await report(h).settled();
   assert.equal(await(await h.caches.open(`${prefix}recipes-schema1`)).match(`${scope}data/recipes.json`),undefined);
   assert.equal(await(await(await h.caches.open(`${prefix}shell-${release}`)).match(`${scope}index.html`)).text(),'complete shell');
 });
-test('a client report during activation checks the shell after activation ends',async()=>{
+test('a repair stores the HTML only after the rest of the shell',async()=>{
+  const h=harness();const open=h.caches.open;
+  h.caches.open=async name=>{const cache=await open(name);return{...cache,async put(url,response){if(target(url).endsWith('app-hash.js'))throw new Error('quota exceeded');return cache.put(url,response);}};};
+  await report(h).settled();
+  assert.equal(await(await open(`${prefix}shell-${release}`)).match(`${scope}index.html`),undefined,'A partial shell must not look complete to navigation.');
+});
+for(const [where,place]of[['self.serviceWorker',h=>h.context.self],['registration.active (Firefox)',h=>h.registration]])test(`a client report during activation checks the shell after activation ends, via ${where}`,async()=>{
   const h=harness();const changes=[];
-  h.context.self.serviceWorker={state:'activating',addEventListener(type,listener){if(type==='statechange')changes.push(listener);}};
+  const worker={state:'activating',addEventListener(type,listener){if(type==='statechange')changes.push(listener);}};
+  place(h)[where.startsWith('self')?'serviceWorker':'active']=worker;
   await h.context.installRelease();
-  const report=dispatch(h,'message',{data:{type:'CLIENT_RELEASE',release},source:{id:'tab'}});
+  const pending=report(h);
   await new Promise(resolve=>setTimeout(resolve,0));
   // Injected code deletes caches inside its own activate handler, after the report.
   await deleteEveryCache(h);
-  h.context.self.serviceWorker.state='activated';changes.forEach(listener=>listener());
-  await report.settled();
+  worker.state='activated';changes.forEach(listener=>listener());
+  await pending.settled();
   const shell=await h.caches.open(`${prefix}shell-${release}`);
   assert.equal(await(await shell.match(`${scope}index.html`)).text(),'complete shell');
+});
+test('a failed shell download still restores the recipe collection',async()=>{
+  const h=harness(async input=>{const url=target(input);if(url.endsWith('recipes.json'))return recipes();if(url.endsWith('.js'))throw new TypeError('interrupted');return new Response('network page');});
+  await report(h).settled();
+  assert.equal(await(await h.caches.open(`${prefix}shell-${release}`)).match(`${scope}index.html`),undefined);
+  assert.equal((await(await(await h.caches.open(`${prefix}recipes-schema1`)).match(`${scope}data/recipes.json`)).json())[0].id,'chili');
+});
+test('an offline visit without the saved copy explains itself instead of failing',async()=>{
+  const h=harness(async()=>{throw new TypeError('offline');});
+  const visit=navigate(h,`${scope}chicken-fried-steak`);
+  const page=await visit.response();
+  assert.equal(page.status,503);assert.match(await page.text(),/Reconnect and refresh/);
+  await visit.settled();
 });
 test('shell assets use the network only when no cached shell holds them',async()=>{
   const online=harness(async()=>new Response('network chunk'));
