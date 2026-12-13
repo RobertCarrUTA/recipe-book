@@ -70,7 +70,7 @@ function sourceHasNote(source, note) {
 
 function shouldShowOptionalNote(sources) {
   if (!Array.isArray(sources) || sources.length === 0) return true;
-  return sources.every((source) => sourceHasNote(source, "optional"));
+  return sources.every((source) => !source?.required && sourceHasNote(source, "optional"));
 }
 
 export function getDisplayNotes(notes, sources = []) {

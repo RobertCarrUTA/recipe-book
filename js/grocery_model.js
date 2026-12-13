@@ -205,14 +205,18 @@ function addSourceForKey(groceryState, canonicalKey, recipe, index, options = {}
   };
   applySourceMultiplier(source, multiplier);
 
+  // One recipe can use an ingredient twice; the line is optional only if no use is required.
+  const required = !notes.some((note) => String(note).toLowerCase() === "optional");
   groceryState.sourcesByKey[canonicalKey] = groceryState.sourcesByKey[canonicalKey] || [];
   const existingSource = groceryState.sourcesByKey[canonicalKey].find((existing) => existing.id === recipeId);
   if (existingSource) {
+    if (required) existingSource.required = true;
     existingSource.notes = existingSource.notes || [];
     notes.forEach((note) => addUniqueNote(existingSource.notes, note));
     applySourceMultiplier(existingSource, multiplier);
     addTotalsForSource(existingSource, totals);
   } else {
+    if (required) source.required = true;
     notes.forEach((note) => addUniqueNote(source.notes, note));
     addTotalsForSource(source, totals);
     groceryState.sourcesByKey[canonicalKey].push(source);

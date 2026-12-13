@@ -70,3 +70,29 @@ test("createGroceryListText can copy a grouped visible shopping list", () => {
     ].join("\n")
   );
 });
+
+const soupWithGarnish = (garnishOptional, mainOptional = false) => ({
+  id: "potato-soup",
+  title: "Potato Soup",
+  ingredients: [],
+  instructions: [],
+  groceryIngredients: [
+    { item: "sour cream", quantity: 0.5, unit: "cup", ...(mainOptional ? { optional: true } : {}) },
+    { item: "sour cream", ...(garnishOptional ? { optional: true } : {}), note: "for garnish" },
+  ],
+});
+const sourCreamLine = (recipeList) => {
+  const runtime = createRecipeRuntimeState();
+  selectAllRecipes(runtime, recipeList);
+  const entry = getGroceryExportEntries(runtime).find((candidate) => candidate.canonicalKey === "sour cream");
+  return formatGroceryExportEntry(entry, runtime);
+};
+
+test("a line with any required use is not labeled optional", () => {
+  assert.doesNotMatch(sourCreamLine([soupWithGarnish(true)]), /optional/);
+  assert.match(sourCreamLine([soupWithGarnish(true)]), /^\[ \] sour cream - 1\/2 cup/);
+});
+
+test("a line whose every use is optional stays labeled optional", () => {
+  assert.match(sourCreamLine([soupWithGarnish(true, true)]), /optional/);
+});
