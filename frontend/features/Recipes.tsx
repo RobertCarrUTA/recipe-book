@@ -152,7 +152,13 @@ export function Recipes() {
     () => getRecipeCollectionOptions(state.recipes),
     [state.recipes],
   );
-  const collection = state.ui.filters.collection?.[0] || "";
+  // Filters can choose several collections; the tabs, select and heading show them all.
+  const selectedCollections = state.ui.filters.collection || [];
+  const collection =
+    selectedCollections.length === 1 ? selectedCollections[0] : "";
+  const collectionLabels = selectedCollections.map(
+    (id) => collections.find((item) => item.id === id)?.label || id,
+  );
   const result = useMemo(
     () =>
       getRecipeDiscoveryResult({
@@ -329,7 +335,7 @@ export function Recipes() {
         <div className="collection-row">
           <div className="collection-tabs" aria-label="Recipe collections">
             <button
-              aria-pressed={!collection}
+              aria-pressed={!selectedCollections.length}
               onClick={() => chooseCollection("")}
             >
               All recipes
@@ -337,7 +343,7 @@ export function Recipes() {
             {collections.slice(0, 4).map((option) => (
               <button
                 key={option.id}
-                aria-pressed={collection === option.id}
+                aria-pressed={selectedCollections.includes(option.id)}
                 onClick={() => chooseCollection(option.id)}
               >
                 {option.label}
@@ -348,10 +354,15 @@ export function Recipes() {
             <span className="sr-only">All collections</span>
             <select
               aria-label="Collection"
-              value={collection}
+              value={selectedCollections.length > 1 ? "several" : collection}
               onChange={(event) => chooseCollection(event.target.value)}
             >
               <option value="">All collections</option>
+              {selectedCollections.length > 1 && (
+                <option value="several" disabled>
+                  {selectedCollections.length} collections
+                </option>
+              )}
               {collections.map((option) => (
                 <option value={option.id} key={option.id}>
                   {option.label} ({option.count})
@@ -385,8 +396,10 @@ export function Recipes() {
       </section>
       <div className="section-heading">
         <h2>
-          {collection
-            ? collections.find((item) => item.id === collection)?.label
+          {collectionLabels.length
+            ? collectionLabels.length === 1
+              ? collectionLabels[0]
+              : `${collectionLabels.slice(0, -1).join(", ")} and ${collectionLabels[collectionLabels.length - 1]}`
             : "From your collection"}
         </h2>
         <p role="status" aria-live="polite">
