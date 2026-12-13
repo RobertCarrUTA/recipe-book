@@ -40,7 +40,7 @@
     },
     {
       "item": "Louisiana-style cayenne hot sauce",
-      "quantity": 1,
+      "quantity": 0.5,
       "unit": "tsp"
     },
     {
@@ -120,7 +120,8 @@
     {
       "item": "MSG",
       "quantity": 0.125,
-      "unit": "tsp"
+      "unit": "tsp",
+      "optional": true
     },
     {
       "item": "neutral frying oil",
@@ -148,8 +149,8 @@
     },
     {
       "item": "mayonnaise",
-      "quantity": 0.25,
-      "unit": "cup"
+      "quantity": 2,
+      "unit": "tbsp"
     },
     {
       "item": "apple cider vinegar",

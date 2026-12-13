@@ -50,8 +50,12 @@ export function persistState(state: DurableState): boolean {
   return savePersistentState(state);
 }
 export { getPersistentStateStatus, currentStorageVersion };
-export function recompute(runtime: Runtime, recipes: Recipe[]) {
-  recomputeGroceryState(runtime, recipes);
+export function recompute(
+  runtime: Runtime,
+  recipes: Recipe[],
+  options: { keepChecks?: boolean } = {},
+) {
+  recomputeGroceryState(runtime, recipes, options);
 }
 export * from "../js/grocery_model.js";
 export * from "../js/meal_plan_model.js";

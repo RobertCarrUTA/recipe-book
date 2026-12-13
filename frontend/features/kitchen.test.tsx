@@ -233,7 +233,9 @@ describe("Planner", () => {
     );
     const days = screen.getAllByRole("combobox");
     await user.selectOptions(days[0], "bean-soup");
+    await user.click(screen.getByRole("button", { name: "Add to Monday" }));
     await user.selectOptions(days[2], "bean-soup");
+    await user.click(screen.getByRole("button", { name: "Add to Wednesday" }));
     expect(
       (
         within(days[0]).getByRole("option", {
@@ -251,6 +253,39 @@ describe("Planner", () => {
       "Coffee",
     );
     expect(store.getSnapshot().view).toBe("grocery");
+  });
+  it("adds nothing while choosing, only when Add is pressed", async () => {
+    const { user, store } = setup("plan");
+    const tuesday = screen.getByRole("combobox", {
+      name: "Add a recipe to Tuesday",
+    });
+    const add = screen.getByRole("button", { name: "Add to Tuesday" });
+    expect((add as HTMLButtonElement).disabled).toBe(true);
+    // Windows browsers fire a change for each arrow key on a closed select.
+    fireEvent.change(tuesday, { target: { value: "bean-soup" } });
+    fireEvent.change(tuesday, { target: { value: "rice-bowl" } });
+    expect(store.getSnapshot().mealPlan.days.tuesday).toEqual([]);
+    await user.click(add);
+    expect(store.getSnapshot().mealPlan.days.tuesday).toEqual(["rice-bowl"]);
+    expect((tuesday as HTMLSelectElement).value).toBe("");
+    expect(document.activeElement).toBe(tuesday);
+    expect((add as HTMLButtonElement).disabled).toBe(true);
+  });
+  it("drops a choice once that recipe is planned another way", async () => {
+    const { store } = setup("plan");
+    const tuesday = screen.getByRole("combobox", {
+      name: "Add a recipe to Tuesday",
+    }) as HTMLSelectElement;
+    fireEvent.change(tuesday, { target: { value: "bean-soup" } });
+    act(() => store.planAdd("tuesday", "bean-soup"));
+    expect(tuesday.value).toBe("");
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Add to Tuesday",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
   });
   it("confirms replacing an existing grocery recipe selection", async () => {
     const { user, store } = setup("plan", (store) => {
@@ -270,6 +305,28 @@ describe("Planner", () => {
     expect(store.getSnapshot().runtime.selectedRecipeIds).toEqual({
       "rice-bowl": true,
     });
+  });
+  it("starts a list rebuilt from the same plan unchecked", async () => {
+    const { user, store } = setup("plan", (store) => {
+      selectSoup(store);
+      store.planAdd("monday", "bean-soup");
+      store.mutate((draft) => {
+        for (const key of Object.keys(draft.runtime.grocery.totalsByKey))
+          draft.runtime.groceryCheckedByKey[key] = true;
+      });
+    });
+    expect(
+      Object.keys(store.getSnapshot().runtime.groceryCheckedByKey).length,
+    ).toBeGreaterThan(0);
+    await user.click(
+      screen.getByRole("button", { name: "Build grocery list" }),
+    );
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Build grocery list",
+      }),
+    );
+    expect(store.getSnapshot().runtime.groceryCheckedByKey).toEqual({});
   });
   it("removes one assignment and confirms clearing the rest without changing groceries", async () => {
     const { user, store } = setup("plan", (store) => {

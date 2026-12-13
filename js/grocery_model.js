@@ -196,6 +196,7 @@ function addSourceForKey(groceryState, canonicalKey, recipe, index, options = {}
 
   const notes = options.notes || [];
   const totals = options.totals || null;
+  const display = options.display || canonicalKey;
   const multiplier = normalizeRecipeMultiplier(options.multiplier);
   const recipeId = getRecipeKey(recipe, index);
   const source = {
@@ -205,18 +206,83 @@ function addSourceForKey(groceryState, canonicalKey, recipe, index, options = {}
   };
   applySourceMultiplier(source, multiplier);
 
+  // One recipe can use an ingredient twice; the line is optional only if no use is required.
+  const required = !notes.some((note) => String(note).toLowerCase() === "optional");
   groceryState.sourcesByKey[canonicalKey] = groceryState.sourcesByKey[canonicalKey] || [];
   const existingSource = groceryState.sourcesByKey[canonicalKey].find((existing) => existing.id === recipeId);
+  // Remember the optional part separately, so a recipe's detail can say how much of
+  // its amount is optional ("8 tsp, 2 tsp optional") rather than calling it all optional.
+  const noteOptionalPart = (target) => {
+    if (required) return;
+    if (totals) {
+      target.optionalTotals = target.optionalTotals || {};
+      Object.keys(totals).forEach((unit) => {
+        target.optionalTotals[unit] = addRange(target.optionalTotals[unit], totals[unit]);
+      });
+    } else {
+      target.optionalUnquantified = true;
+    }
+  };
   if (existingSource) {
+    countDisplay(existingSource, display);
+    if (required) existingSource.required = true;
+    noteOptionalPart(existingSource);
     existingSource.notes = existingSource.notes || [];
     notes.forEach((note) => addUniqueNote(existingSource.notes, note));
     applySourceMultiplier(existingSource, multiplier);
     addTotalsForSource(existingSource, totals);
   } else {
+    countDisplay(source, display);
+    if (required) source.required = true;
+    noteOptionalPart(source);
     notes.forEach((note) => addUniqueNote(source.notes, note));
     addTotalsForSource(source, totals);
     groceryState.sourcesByKey[canonicalKey].push(source);
   }
+}
+
+function countDisplay(source, display) {
+  source.displayCounts = source.displayCounts || {};
+  source.displayCounts[display] = (source.displayCounts[display] || 0) + 1;
+}
+
+// A line's name must not depend on which recipe happened to be added last: use the
+// name most of its selected uses give (ties alphabetical). Each source keeps its own
+// product name for its detail, so a merged product is never hidden.
+function chooseDisplayNames(runtimeState) {
+  const names = {};
+  Object.entries(runtimeState.grocery.sourcesByKey).forEach(([key, sources]) => {
+    const counts = new Map();
+    sources.forEach((source) => {
+      Object.entries(source.displayCounts || {}).forEach(([display, count]) => {
+        counts.set(display, (counts.get(display) || 0) + count);
+      });
+    });
+    // Ties prefer the line's own plain name, then alphabetical order.
+    const own = (display) => (display.toLowerCase() === key.toLowerCase() ? 0 : 1);
+    const [best] = [...counts].sort((a, b) => b[1] - a[1] || own(a[0]) - own(b[0]) || a[0].localeCompare(b[0]));
+    names[key] = best ? best[0] : key;
+  });
+  // Two lines never share a name: the line whose own key is that name keeps it and
+  // the others fall back to their keys, repeated until no names collide.
+  for (let changed = true; changed; ) {
+    changed = false;
+    const keysByName = new Map();
+    Object.entries(names).forEach(([key, name]) => {
+      const lower = name.toLowerCase();
+      keysByName.set(lower, [...(keysByName.get(lower) || []), key]);
+    });
+    keysByName.forEach((keys, lower) => {
+      if (keys.length < 2) return;
+      keys.forEach((key) => {
+        if (key.toLowerCase() !== lower && names[key] !== key) {
+          names[key] = key;
+          changed = true;
+        }
+      });
+    });
+  }
+  Object.assign(runtimeState.displayNamesByKey, names);
 }
 
 function getParsedIngredientNotes(parsed) {
@@ -266,18 +332,18 @@ function addParsedIngredientToTotals(runtimeState, parsed, sourceRecipe, sourceI
   const canonicalKey = parsed.canonical.base;
   const ingredientNotes = getParsedIngredientNotes(parsed);
   const multiplier = getRecipeMultiplier(runtimeState, sourceRecipe, sourceIndex);
-  runtimeState.displayNamesByKey[canonicalKey] = parsed.canonical.display || canonicalKey;
+  const display = parsed.canonical.display || canonicalKey;
 
   ingredientNotes.forEach((note) => addNoteForKey(groceryState, canonicalKey, note));
 
   if (!parsed.quantityRange) {
-    addSourceForKey(groceryState, canonicalKey, sourceRecipe, sourceIndex, { multiplier, notes: ingredientNotes });
+    addSourceForKey(groceryState, canonicalKey, sourceRecipe, sourceIndex, { display, multiplier, notes: ingredientNotes });
     return;
   }
 
   const converted = convertToBaseUnits(parsed.quantityRange, getEffectiveUnit(parsed));
   if (!converted) {
-    addSourceForKey(groceryState, canonicalKey, sourceRecipe, sourceIndex, { multiplier, notes: ingredientNotes });
+    addSourceForKey(groceryState, canonicalKey, sourceRecipe, sourceIndex, { display, multiplier, notes: ingredientNotes });
     return;
   }
 
@@ -286,6 +352,7 @@ function addParsedIngredientToTotals(runtimeState, parsed, sourceRecipe, sourceI
     [converted.baseUnit]: scaledRange,
   };
   addSourceForKey(groceryState, canonicalKey, sourceRecipe, sourceIndex, {
+    display,
     multiplier,
     notes: ingredientNotes,
     totals: convertedTotals,
@@ -310,7 +377,31 @@ export function getRecipeGroceryIngredients(recipe) {
   return groceryIngredients.flatMap((entry) => normalizeParsedIngredients(parseStructuredGroceryIngredient(entry)));
 }
 
-export function recomputeGroceryState(runtimeState, recipes) {
+function rangeGrew(before = {}, after = {}) {
+  return Object.entries(after).some(([unit, range]) => {
+    const previous = before[unit];
+    return !previous || range.max > previous.max + 1e-9 || range.min > previous.min + 1e-9;
+  });
+}
+
+// A check means "I have this amount". It ends when its line leaves the list, so it
+// can never reappear checked or stay hidden, and when the line needs more than before.
+const isListed = (grocery, key) => key in grocery.totalsByKey || key in grocery.notesByKey || key in grocery.sourcesByKey;
+
+function reconcileGroceryChecks(runtimeState, previous, keepUnlisted) {
+  const checks = runtimeState.groceryCheckedByKey || {};
+  Object.keys(checks).forEach((key) => {
+    // A line that was already listed and now needs more (including a first amount
+    // for a line that had none, such as "salt, to taste") is no longer covered.
+    const grew = isListed(previous, key) && rangeGrew(previous.totalsByKey[key] || {}, runtimeState.grocery.totalsByKey[key]);
+    if ((!keepUnlisted && !isListed(runtimeState.grocery, key)) || grew) delete checks[key];
+  });
+  runtimeState.groceryCheckedByKey = checks;
+}
+
+// `keepChecks` leaves checks untouched while following another tab.
+export function recomputeGroceryState(runtimeState, recipes, { keepChecks = false } = {}) {
+  const previous = runtimeState.grocery || createEmptyGroceryState();
   runtimeState.grocery = createEmptyGroceryState();
   runtimeState.displayNamesByKey = {};
 
@@ -320,10 +411,16 @@ export function recomputeGroceryState(runtimeState, recipes) {
       addParsedIngredientToTotals(runtimeState, parsed, recipe, index);
     });
   });
+  chooseDisplayNames(runtimeState);
 
   Object.values(runtimeState.manualGroceryItemsById || {}).forEach((item) => {
     addManualItemToGroceryState(runtimeState, item);
   });
+  // A selected recipe this catalog does not know (another tab loaded a newer one) may
+  // own lines that cannot be listed here, so their checks wait until it is known.
+  const known = new Set(recipes.map((recipe, index) => getRecipeKey(recipe, index)));
+  const allSelectedKnown = Object.keys(runtimeState.selectedRecipeIds || {}).every((id) => known.has(id));
+  if (!keepChecks) reconcileGroceryChecks(runtimeState, previous, !allSelectedKnown);
 }
 
 export function pruneRecipeRuntimeState(runtimeState, recipes) {

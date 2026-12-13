@@ -1,5 +1,6 @@
 import {
   getRecipeKey,
+  isManualGroceryItemKey,
   recomputeGroceryState,
 } from "./grocery_model.js";
 import {
@@ -165,6 +166,10 @@ export function applyMealPlanToGroceryList(runtimeState, recipes, mealPlan) {
   const counts = getMealPlanRecipeCounts(mealPlan);
   runtimeState.selectedRecipeIds = {};
   runtimeState.recipeMultipliersById = {};
+  // A list built from the plan is a new shopping trip. Manual items and their checks stay.
+  Object.keys(runtimeState.groceryCheckedByKey || {}).forEach((key) => {
+    if (!isManualGroceryItemKey(key)) delete runtimeState.groceryCheckedByKey[key];
+  });
 
   (Array.isArray(recipes) ? recipes : []).forEach((recipe, index) => {
     const recipeId = getRecipeKey(recipe, index);
