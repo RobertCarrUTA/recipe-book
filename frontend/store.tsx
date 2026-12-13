@@ -70,12 +70,14 @@ export function createAppStore() {
     url.searchParams.set("view", state.view);
     history.replaceState({ recipeBook: true }, "", url);
   }
-  // Cooking progress lasts for the visit only; a reload during cooking leaves its
-  // history entry behind, which becomes an ordinary entry again.
-  if (history.state?.cooking) {
-    const { cooking: _cooking, ...rest } = history.state;
-    history.replaceState(rest, "", location.href);
-  }
+  // A reload (or a discarded and restored tab) during cooking lands on cooking's own
+  // history entry; resume cooking there once the recipes have loaded.
+  let resumeCooking: AppState["cooking"] = history.state?.cooking
+    ? {
+        recipeId: String(history.state.cooking),
+        step: Number(history.state.step) || 0,
+      }
+    : null;
   const listeners = new Set<() => void>();
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let messageTimer: ReturnType<typeof setTimeout> | undefined;
@@ -206,15 +208,22 @@ export function createAppStore() {
     // Cooking gets its own history entry at the same address, so Back (or the
     // Android back gesture) leaves cooking first and returns to what was beneath it.
     history.pushState(
-      { ...(history.state || {}), recipeBook: true, cooking: recipe.id },
+      { recipeBook: true, cooking: recipe.id, step: 0 },
       "",
       location.href,
     );
     patch({ cooking: { recipeId: recipe.id, step: 0 }, message: "" });
   }
   function setCooking(cooking: AppState["cooking"]) {
-    // Closing cooking also removes its history entry.
+    // Closing cooking also removes its history entry; moving between steps records
+    // the step there, so a reload or Forward returns to the same step.
     if (!cooking && state.cooking && history.state?.cooking) history.back();
+    else if (cooking && history.state?.cooking === cooking.recipeId)
+      history.replaceState(
+        { ...history.state, step: cooking.step },
+        "",
+        location.href,
+      );
     patch({ cooking });
   }
   function setSelected(recipe: Recipe, selected: boolean) {
@@ -301,6 +310,25 @@ export function createAppStore() {
       }
       const collectionsChanged = ui !== state.ui;
       patch({ recipes, runtime, mealPlan, ui, loadState: "ready" });
+      if (resumeCooking) {
+        const resume = resumeCooking;
+        resumeCooking = null;
+        // Open cooking after the recipe beneath it has opened, as when cooking is
+        // started by hand; both modals mounting at once hide each other from
+        // assistive technology.
+        if (recipes.some((recipe) => recipe.id === resume.recipeId))
+          setTimeout(() => {
+            if (!disposed && !state.cooking) patch({ cooking: resume });
+          });
+        else {
+          const {
+            cooking: _cooking,
+            step: _step,
+            ...rest
+          } = history.state || {};
+          history.replaceState(rest, "", location.href);
+        }
+      }
       if (collectionsChanged) schedule();
       if (
         state.recipeId &&
@@ -331,7 +359,12 @@ export function createAppStore() {
       cookingId &&
       state.recipes.some((recipe) => recipe.id === cookingId)
     )
-      patch({ cooking: { recipeId: cookingId, step: 0 } });
+      patch({
+        cooking: {
+          recipeId: cookingId,
+          step: Number(history.state?.step) || 0,
+        },
+      });
     const next = route();
     if (
       next.recipeId &&

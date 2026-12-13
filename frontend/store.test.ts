@@ -634,12 +634,44 @@ describe("cooking and browser history", () => {
       step: 0,
     });
   });
-  it("a reload during cooking clears the cooking entry's marker", () => {
-    history.replaceState({ recipeBook: true, cooking: "bean-soup" }, "", "/");
+  it("a reload during cooking resumes cooking at its step", async () => {
+    history.replaceState(
+      { recipeBook: true, cooking: "bean-soup", step: 1 },
+      "",
+      "/bean-soup",
+    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response([soup, rice])));
     const store = createAppStore();
     stores.push(store);
-    expect(history.state.cooking).toBeUndefined();
     expect(store.getSnapshot().cooking).toBeNull();
+    await store.loadRecipes();
+    // Cooking opens just after the recipe beneath it.
+    vi.advanceTimersByTime(1);
+    expect(store.getSnapshot().cooking).toEqual({
+      recipeId: "bean-soup",
+      step: 1,
+    });
+    expect(store.getSnapshot().recipeId).toBe("bean-soup");
+  });
+  it("a reload during cooking of a removed recipe drops the cooking marker", async () => {
+    history.replaceState(
+      { recipeBook: true, cooking: "gone", step: 2 },
+      "",
+      "/",
+    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response([soup, rice])));
+    const store = createAppStore();
+    stores.push(store);
+    await store.loadRecipes();
+    expect(store.getSnapshot().cooking).toBeNull();
+    expect(history.state.cooking).toBeUndefined();
+  });
+  it("moving between steps records the step for Forward and reloads", () => {
+    const store = storeAt();
+    store.patch({ recipes, loadState: "ready" });
+    store.cook(recipes[0]);
+    store.setCooking({ recipeId: "bean-soup", step: 1 });
+    expect(history.state.step).toBe(1);
   });
 });
 
