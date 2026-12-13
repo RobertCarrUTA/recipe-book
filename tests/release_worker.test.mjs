@@ -169,6 +169,19 @@ test('a client report restores a deleted shell before the next offline visit',as
   assert.equal(await(await shell.match(`${scope}index.html`)).text(),'complete shell');
   assert.equal(await(await shell.match(`${scope}assets/app-hash.js`)).text(),'complete app');
 });
+test('a client report during activation checks the shell after activation ends',async()=>{
+  const h=harness();const changes=[];
+  h.context.self.serviceWorker={state:'activating',addEventListener(type,listener){if(type==='statechange')changes.push(listener);}};
+  await h.context.installRelease();
+  const report=dispatch(h,'message',{data:{type:'CLIENT_RELEASE',release},source:{id:'tab'}});
+  await new Promise(resolve=>setTimeout(resolve,0));
+  // Injected code deletes caches inside its own activate handler, after the report.
+  await deleteEveryCache(h);
+  h.context.self.serviceWorker.state='activated';changes.forEach(listener=>listener());
+  await report.settled();
+  const shell=await h.caches.open(`${prefix}shell-${release}`);
+  assert.equal(await(await shell.match(`${scope}index.html`)).text(),'complete shell');
+});
 test('shell assets use the network only when no cached shell holds them',async()=>{
   const online=harness(async()=>new Response('network chunk'));
   assert.equal(await(await online.context.shellResponse(new Request(`${scope}assets/next-hash.js`),'tab')).text(),'network chunk');

@@ -93,7 +93,8 @@ reload until site data was cleared. Now, when the active release's HTML is missi
 navigation loads from the network: the network document and its assets come from
 the same deployment. Shell assets missing from every cached shell also use the
 network, and cached bytes always win. A navigation or client release report with
-a missing shell starts one shared repair. The repair first checks the release's
+a missing shell starts one shared repair. A report checks only after the worker
+finishes activating, because the injected prefix deletes caches during activation. The repair first checks the release's
 `build-info.json`, so another deployment costs one small request. It stores the
 release only when every network file matches its hash, with the HTML stored last,
 so another deployment's files are never cached as this release. While offline,

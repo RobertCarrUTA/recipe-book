@@ -80,7 +80,17 @@ function repairShell() {
 async function shellIndex() {
   return (await caches.open(SHELL)).match(INDEX);
 }
+function activationSettled() {
+  // Code injected ahead of this worker can delete caches inside its own activate
+  // handler, after a client has already reported. Check once activation is over.
+  const worker = self.serviceWorker;
+  if (!worker || ['activated', 'redundant'].includes(worker.state)) return Promise.resolve();
+  return new Promise((resolve) => worker.addEventListener('statechange', () => {
+    if (['activated', 'redundant'].includes(worker.state)) resolve();
+  }));
+}
 async function ensureShell() {
+  await activationSettled();
   if (!(await shellIndex())) await repairShell();
 }
 async function cleanupUnusedShells() {
