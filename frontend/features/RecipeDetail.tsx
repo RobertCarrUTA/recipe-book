@@ -11,13 +11,20 @@ import {
 } from "lucide-react";
 import { useApp, appBase } from "../store";
 import { Dialog } from "../components/Dialog";
-import { formatServingsText, mealPlanDays, formatHeaderLabel } from "../domain";
+import {
+  formatServingsText,
+  mealPlanDays,
+  formatHeaderLabel,
+  getNutritionEntries,
+} from "../domain";
 import {
   createRecipeFormattedText as exportRecipeAsText,
   createRecipeJsonText as exportRecipeAsJson,
 } from "../../js/recipe_exporter.js";
 import { writeTextToClipboard } from "../../js/clipboard.js";
 import type { DayKey, Recipe } from "../types";
+
+type NutritionEntry = { key: string; label: string; value: string };
 
 async function copyText(text: string) {
   await writeTextToClipboard(text);
@@ -227,8 +234,9 @@ export function RecipeDetail() {
                 className="text-button"
                 key={`${key}-${tag}`}
                 onClick={() => {
+                  // Show exactly the recipes with this tag: no leftover filters.
                   setUi({
-                    filters: { ...state.ui.filters, [key]: [tag] },
+                    filters: { [key]: [tag] },
                     recipeSearch: "",
                     showFavoriteRecipesOnly: false,
                     showSelectedRecipesOnly: false,
@@ -345,16 +353,18 @@ export function RecipeDetail() {
               ))}
             </section>
           )}
-          {recipe.nutrition && Object.keys(recipe.nutrition).length > 0 && (
+          {getNutritionEntries(recipe.nutrition).length > 0 && (
             <section>
               <h3>Nutrition</h3>
               <dl className="nutrition">
-                {Object.entries(recipe.nutrition).map(([name, value]) => (
-                  <div key={name}>
-                    <dt>{name}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
+                {getNutritionEntries(recipe.nutrition).map(
+                  ({ key, label, value }: NutritionEntry) => (
+                    <div key={key}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ),
+                )}
               </dl>
             </section>
           )}
