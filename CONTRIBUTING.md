@@ -105,6 +105,8 @@ Keep licenses and generated dependency notices with the deployed artifact.
 
 Add focused tests near the affected responsibility. Browser-visible rendering, interaction, responsive behavior, or loading changes also require the browser smoke suite.
 
+`npm test` runs the `tests/*.test.mjs` files on Node's built-in test runner, one file at a time, each in its own process. Every test has a 30-second deadline (set `RECIPE_BOOK_TEST_TIMEOUT_MS` to change it), and a long-running async test can release timers through its context's `signal`, which aborts at the deadline. To run one file, use `node --test tests/<name>.test.mjs`.
+
 ## Documentation Changes
 
 Keep each fact in its durable home:

@@ -1,4 +1,14 @@
-const tests = [];
+import { test as nodeTest } from "node:test";
+
+// Tests run on Node's built-in runner (node:test). This adapter keeps the existing
+// test(name, callback) call sites and adds what node:test leaves open by default:
+// a finite deadline for every test, so a never-settling async test fails with a
+// timeout instead of stalling the run. A timeout cannot stop a synchronous infinite
+// loop, which blocks the event loop itself.
+const configuredTimeoutMs = Number(process.env.RECIPE_BOOK_TEST_TIMEOUT_MS);
+export const testTimeoutMs = configuredTimeoutMs > 0 ? configuredTimeoutMs : 30_000;
+
+const registeredNames = new Set();
 
 export function test(name, run) {
   if (!String(name || "").trim()) {
@@ -7,39 +17,13 @@ export function test(name, run) {
   if (typeof run !== "function") {
     throw new Error(`Test "${name}" must register a function.`);
   }
-
-  tests.push({ name, run });
-}
-
-export async function runRegisteredTests() {
-  if (!tests.length) {
-    throw new Error("No tests were registered.");
+  // Each test file runs in its own process, so names must be unique within a file.
+  if (registeredNames.has(name)) {
+    throw new Error(`Duplicate test name: ${name}`);
   }
+  registeredNames.add(name);
 
-  const duplicateNames = tests
-    .map((item) => item.name)
-    .filter((name, index, names) => names.indexOf(name) !== index);
-
-  if (duplicateNames.length) {
-    throw new Error(`Duplicate test names: ${Array.from(new Set(duplicateNames)).join(", ")}`);
-  }
-
-  const failures = [];
-
-  for (const item of tests) {
-    try {
-      await item.run();
-      console.log(`ok - ${item.name}`);
-    } catch (error) {
-      failures.push({ error, name: item.name });
-      console.error(`not ok - ${item.name}`);
-      console.error(error && error.stack ? error.stack : error);
-    }
-  }
-
-  if (failures.length) {
-    throw new Error(`${failures.length} test${failures.length === 1 ? "" : "s"} failed.`);
-  }
-
-  console.log(`Passed ${tests.length} tests.`);
+  // The callback receives node:test's context; its `signal` aborts on timeout so a
+  // test can release timers and other resources it holds.
+  return nodeTest(name, { timeout: testTimeoutMs }, run);
 }
