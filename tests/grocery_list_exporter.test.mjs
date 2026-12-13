@@ -192,5 +192,5 @@ test("a recipe's detail names only its optional part as optional", () => {
   const cinnamon = createRecipeRuntimeState();
   selectAllRecipes(cinnamon, [{ id: "pancakes", title: "Pancakes", ingredients: [], instructions: [], groceryIngredients: [{ item: "cinnamon", quantity: 2, unit: "tbsp" }, { item: "cinnamon", quantity: 2, unit: "tsp", optional: true }] }]);
   const line = getGroceryExportEntries(cinnamon).find((candidate) => candidate.canonicalKey === "cinnamon");
-  assert.equal(formatGrocerySourceDetail(line.sources[0], { canonicalKey: "cinnamon", displayName: "cinnamon" }), "Pancakes - 2 2/3 tbsp (2 tsp optional)");
+  assert.equal(formatGrocerySourceDetail(line.sources[0], { canonicalKey: "cinnamon", displayName: "cinnamon" }), "Pancakes - 2 tbsp + 2 tsp (2 tsp optional)");
 });
