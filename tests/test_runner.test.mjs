@@ -66,18 +66,33 @@ test("the test runner stops a file whose timed-out test leaves a timer running a
   assert.equal(status, 1, output);
   assert.match(
     output,
-    /a-leaky\.test\.mjs: still running 1000 ms after its last test; "fixture leaks a timer and never settles" timed out/
+    /a-leaky\.test\.mjs: still running 1000 ms after its last test; "fixture leaks a timer and never settles" timed out and may have left/
   );
   assert.match(output, /✔ fixture after the leak still runs/);
   assert.match(output, /✔ fixture in the next file still runs/);
   assert.ok(elapsed < 15_000, `took ${elapsed} ms`);
 });
 
+test("the test runner stops a file whose failed test leaves a timer running and goes on", () => {
+  const { status, output, elapsed } = runFixture("leaky-failure");
+  assert.equal(status, 1, output);
+  assert.match(output, /a-fails\.test\.mjs: still running 1000 ms after its last test; "fixture fails before its cleanup" failed/);
+  assert.match(output, /✔ fixture after the failed cleanup still runs/);
+  assert.ok(elapsed < 15_000, `took ${elapsed} ms`);
+});
+
+test("the test runner does not call an early failure a timeout", () => {
+  const { status, output } = runFixture("uncaught");
+  assert.equal(status, 1, output);
+  assert.match(output, /callback fixture failure/);
+  assert.doesNotMatch(output, /did not finish|Stopping it/);
+});
+
 test("the test runner keeps a test's deadline when the test mocks the timers", () => {
   const { status, output } = runFixture("mock-timers");
   assert.equal(status, 0, output);
   assert.match(output, /✔ fixture uses mock timers and passes/);
-  assert.match(output, /✔ fixture waits 300 ms, part 4/);
+  assert.match(output, /✔ fixture waits 200 ms, part 6/);
   assert.doesNotMatch(output, /did not finish/);
 });
 

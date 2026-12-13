@@ -44,43 +44,58 @@ export function test(name, run) {
       reportTimeout(name);
     };
     noteActivity();
+    const started = performance.now();
     const deadline = testTimeoutMs === Infinity ? null : startTimer(onTimeout, testTimeoutMs);
     deadline?.unref();
+    let failed = false;
     try {
       return await run(context);
+    } catch (error) {
+      failed = true;
+      throw error;
     } finally {
       stopTimer(deadline);
       // A test that stops when its signal aborts settles just before the deadline
-      // timer above would fire.
-      if (deadline && context.signal.aborted) onTimeout();
+      // timer above would fire. node:test also aborts the signal of a test that an
+      // uncaught error failed early, so only count an abort near the deadline.
+      if (deadline && context.signal.aborted && performance.now() - started >= testTimeoutMs * 0.95) {
+        onTimeout();
+      } else if (failed || context.signal.aborted) {
+        noteFailure(name, "failed");
+      }
       noteActivity();
     }
   });
 }
 
-let lastTimedOutTest = null;
+let lastFailure = null;
 let stalledExit = null;
 
 function reportTimeout(name) {
   // node:test's report of a failure points at this adapter, so name the file.
   console.error(`${testFile}: "${name}" did not finish within ${testTimeoutMs} ms.`);
-  lastTimedOutTest = name;
+  noteFailure(name, "timed out");
+}
+
+function noteFailure(name, how) {
+  lastFailure = `"${name}" ${how}`;
   noteActivity();
 }
 
-// A timer or socket that a timed-out test left open would keep this file's process
-// alive after its last test and stall the whole run. Once a test has timed out,
-// end the process with a failure if no test starts, finishes or times out for two
-// deadlines: every test ends or times out within one, so the file has finished.
-// A process with nothing left open exits on its own first, since this timer does
-// not keep it alive, and a run without timeouts never sets it.
+// A timer or socket that a failed or timed-out test left open would keep this
+// file's process alive after its last test and stall the whole run. Once a test
+// has failed, end the process with a failure if no test starts, finishes or times
+// out for two deadlines: every test ends or times out within one, so the file has
+// finished. A process with nothing left open exits on its own first, since this
+// timer does not keep it alive. A run with no failures never sets it, so a leak
+// from a passing test is not hidden this way.
 function noteActivity() {
-  if (lastTimedOutTest === null) return;
+  if (lastFailure === null || testTimeoutMs === Infinity) return;
   const graceMs = Math.min(2 * testTimeoutMs, maxTimerMs);
   stopTimer(stalledExit);
   stalledExit = startTimer(() => {
     console.error(
-      `${testFile}: still running ${graceMs} ms after its last test; "${lastTimedOutTest}" timed out and may have left a timer or socket open. Stopping it.`
+      `${testFile}: still running ${graceMs} ms after its last test; ${lastFailure} and may have left a timer or socket open. Stopping it.`
     );
     process.exit(1);
   }, graceMs);

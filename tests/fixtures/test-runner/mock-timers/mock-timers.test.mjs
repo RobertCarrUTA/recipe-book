@@ -9,8 +9,8 @@ test("fixture uses mock timers and passes", (t) => {
 
 // With a 500 ms deadline, these keep the file running for more than two deadlines
 // after the mocked test, each staying under its own deadline.
-for (let index = 1; index <= 4; index += 1) {
-  test(`fixture waits 300 ms, part ${index}`, async () => {
-    await sleep(300);
+for (let index = 1; index <= 6; index += 1) {
+  test(`fixture waits 200 ms, part ${index}`, async () => {
+    await sleep(200);
   });
 }

@@ -105,7 +105,7 @@ Keep licenses and generated dependency notices with the deployed artifact.
 
 Add focused tests near the affected responsibility. Browser-visible rendering, interaction, responsive behavior, or loading changes also require the browser smoke suite.
 
-`npm test` runs the `tests/*.test.mjs` files on Node's built-in test runner, one file at a time, each in its own process. Test names must be unique across the suite, and every file must register at least one test. Each test has a 30-second deadline (`RECIPE_BOOK_TEST_TIMEOUT_MS` changes it, and `Infinity` turns it off); its context's `signal` aborts at the deadline so the test can release timers and other handles. If a timed-out test leaves one open anyway, the run stops that file's process two deadlines after its last test and goes on, still failing. A deadline cannot interrupt a synchronous infinite loop. To run some files, pass them: `npm test -- tests/units.test.mjs`.
+`npm test` runs the `tests/*.test.mjs` files on Node's built-in test runner, one file at a time, each in its own process. Test names must be unique across the suite, and every file must register at least one test. Each test has a 30-second deadline (`RECIPE_BOOK_TEST_TIMEOUT_MS` changes it, and `Infinity` turns it off); its context's `signal` aborts at the deadline so the test can release timers and other handles. If a failed or timed-out test leaves one open anyway, the run stops that file's process two deadlines after its last test and goes on, still failing; a passing test that leaves one open keeps the run waiting, so clean up in every test. A deadline cannot interrupt a synchronous infinite loop. To run some files, pass them: `npm test -- tests/units.test.mjs`.
 
 ## Documentation Changes
 
