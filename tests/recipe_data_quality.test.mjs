@@ -201,3 +201,68 @@ test("editorial collections are assigned only to the fifteen individually review
     ]);
   }
 });
+
+function recipeTextLines(recipe) {
+  return ["ingredients", "instructions", "notes", "personalNotes"].flatMap((field) =>
+    (recipe[field] || []).map((text, index) => ({ where: `${recipe.id} ${field}[${index}]`, text })),
+  );
+}
+
+test("recipe steps end as complete sentences", async () => {
+  const unfinished = (await loadRawRecipes()).flatMap((recipe) =>
+    recipe.instructions.map((step, index) => ({ where: `${recipe.id} instructions[${index}]`, step }))
+      .filter(({ step }) => !/[.!?)"”'*]$/.test(step.trim()))
+      .map(({ where }) => where),
+  );
+  assert.deepEqual(unfinished, []);
+});
+
+test("recipe text repeats no words, phrases or sentences", async () => {
+  const repeated = [];
+  for (const recipe of await loadRawRecipes()) {
+    for (const { where, text } of recipeTextLines(recipe)) {
+      const phrase = text.match(/\b([a-z]+(?:\s+[a-z]+){0,3})\s+\1\b/i);
+      if (phrase) repeated.push(`${where}: ${phrase[0]}`);
+      const sentences = text.split(/(?<=[.!?])\s+/).map((sentence) => sentence.trim());
+      sentences.forEach((sentence, index) => {
+        if (index && sentence && sentence === sentences[index - 1]) repeated.push(`${where}: ${sentence}`);
+      });
+    }
+  }
+  assert.deepEqual(repeated, []);
+});
+
+test("step references point to steps that exist", async () => {
+  const broken = [];
+  for (const recipe of await loadRawRecipes()) {
+    for (const { where, text } of recipeTextLines(recipe)) {
+      for (const match of text.matchAll(/\bsteps? (\d+)/gi)) {
+        if (Number(match[1]) > recipe.instructions.length) broken.push(`${where}: ${match[0]}`);
+      }
+    }
+  }
+  assert.deepEqual(broken, []);
+});
+
+test("corrected recipe text stays consistent with its ingredients", async () => {
+  const recipes = new Map((await loadRawRecipes()).map((recipe) => [recipe.id, recipe]));
+  const recipe = (id) => recipes.get(id);
+  const baklava = recipe("baklava-croissant-bread-pudding");
+  const custard = baklava.instructions.findIndex((step) => /^Make the vanilla bean custard/.test(step));
+  assert.ok(custard >= 0 && custard < baklava.instructions.findIndex((step) => /^Pour the vanilla bean custard/.test(step)));
+  assert.ok(baklava.ingredients.includes("1/2 cup brown sugar (for syrup)"));
+  assert.deepEqual(baklava.groceryIngredients.filter(({ item }) => /sugar/.test(item)).map(({ item, quantity }) => [item, quantity]), [["brown sugar", 1.5], ["granulated sugar", 0.25]]);
+  assert.match(recipe("hot-honey-cheese-pizza").instructions[0], /Do steps 2 and 3 .*then skip to step 16/);
+  assert.ok(recipe("dutch-oven-chili").instructions.some((step) => /\bhoney\b/.test(step)));
+  assert.ok(recipe("homemade-beignets-with-french-hot-chocolate").ingredients.some((line) => /powdered sugar, plus more for dusting/.test(line)));
+  assert.ok(recipe("sourdough-fried-peaches-with-creme-anglaise").groceryIngredients.some(({ item }) => item === "avocado oil"));
+  assert.deepEqual(recipe("korean-bbq-bulgogi").groceryIngredients.filter(({ item }) => item === "neutral high-heat oil").map(({ quantity, unit }) => [quantity, unit]), [[5, "tsp"]]);
+  assert.match(recipe("chicken-fried-steak").notes.join(" "), /remaining 1\/4 cup whole milk/);
+  assert.match(recipe("mojo-roast-pork-cubano-sandwiches").notes.join(" "), /1 teaspoon dried oregano instead of 1 tablespoon fresh.*only 1 tablespoon pan juices/);
+  assert.match(recipe("vanilla-bean-cheesecake-with-white-chocolate-mousse").ingredients.join(" "), /24oz \(3 blocks; 680g\).*6oz \(170g\)/);
+  assert.equal(recipe("crispy-and-chewy-chocolate-chip-cookies").totalTime, "47 minutes");
+  const typos = [...recipes.values()].flatMap((entry) =>
+    recipeTextLines(entry).filter(({ text }) => /\bpizza butter\b|\btention\b|\bto the of\b/i.test(text)).map(({ where }) => where),
+  );
+  assert.deepEqual(typos, []);
+});
