@@ -63,6 +63,7 @@ export * from "../js/recipe_collections.js";
 export * from "../js/recipe_formatting.js";
 export * from "../js/recipe_multiplier.js";
 export * from "../js/recipe_exporter.js";
+export { getNutritionEntries } from "../js/nutrition.js";
 export * from "../js/grocery_view_model.js";
 export * from "../js/grocery_list_exporter.js";
 export * from "../js/grouping.js";
