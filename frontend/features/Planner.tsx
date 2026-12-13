@@ -142,7 +142,31 @@ export function Planner() {
                           )}
                           <button
                             className="icon-button"
-                            onClick={() => planRemove(key, recipeId)}
+                            data-plan-remove={`${key}:${recipeId}`}
+                            onClick={() => {
+                              const index = planned.indexOf(recipeId);
+                              const neighbor =
+                                planned[index + 1] ?? planned[index - 1];
+                              planRemove(key, recipeId);
+                              // The focused button is gone: keep the keyboard in
+                              // this day, on the next meal or else the day's picker.
+                              // Compare data values rather than build a selector:
+                              // stored plan ids can contain any character.
+                              setTimeout(() =>
+                                (neighbor
+                                  ? Array.from(
+                                      document.querySelectorAll<HTMLElement>(
+                                        "[data-plan-remove]",
+                                      ),
+                                    ).find(
+                                      (button) =>
+                                        button.dataset.planRemove ===
+                                        `${key}:${neighbor}`,
+                                    )
+                                  : document.getElementById(`${id}-add-${key}`)
+                                )?.focus(),
+                              );
+                            }}
                             aria-label={`Remove ${recipe?.title || "unavailable recipe"} from ${day.label}`}
                           >
                             <X size={18} aria-hidden="true" />
