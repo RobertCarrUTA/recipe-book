@@ -124,3 +124,19 @@ test("sortRecipeIndexes ranks by rating and difficulty signals", () => {
     [1, 3, 2, 0]
   );
 });
+
+test("recipe times read ranges once and mixed fractions correctly", () => {
+  const cases = [
+    ["1 hour 45 minutes to 2 hours 15 minutes", 105],
+    ["1 hour plus 30 minutes to 2 hours", 90],
+    ["3 1/2 hours", 210],
+    ["1 1/2 hours", 90],
+    ["1½ hours", 90],
+    ["60 to 90 minutes", 60],
+    ["2-3 hours", 120],
+    ["50 minutes plus 30 minutes to 12 hours marinating", 80],
+    ["1 hour and 10 minutes", 70],
+    ["1 hour 30 minutes", 90],
+  ];
+  for (const [text, minutes] of cases) assert.equal(parseRecipeDurationMinutes(text), minutes, text);
+});
