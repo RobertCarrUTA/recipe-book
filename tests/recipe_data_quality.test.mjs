@@ -201,3 +201,144 @@ test("editorial collections are assigned only to the fifteen individually review
     ]);
   }
 });
+
+function recipeTextLines(recipe) {
+  return ["ingredients", "instructions", "notes", "personalNotes"].flatMap((field) =>
+    (recipe[field] || []).map((text, index) => ({ where: `${recipe.id} ${field}[${index}]`, text })),
+  );
+}
+
+test("recipe steps end as complete sentences", async () => {
+  const unfinished = (await loadRawRecipes()).flatMap((recipe) =>
+    recipe.instructions.map((step, index) => ({ where: `${recipe.id} instructions[${index}]`, step }))
+      .filter(({ step }) => !/(?:[.!?)"”'*:]|°[FC])$/.test(step.trim()))
+      .map(({ where }) => where),
+  );
+  assert.deepEqual(unfinished, []);
+});
+
+test("recipe text repeats no words, phrases or sentences", async () => {
+  const repeated = [];
+  for (const recipe of await loadRawRecipes()) {
+    for (const { where, text } of recipeTextLines(recipe)) {
+      // Dish names such as mahi mahi or piri piri legitimately repeat a word.
+      const doubledNames = new Set(["mahi", "bang", "dan", "piri", "yum", "had", "that"]);
+      for (const phrase of text.matchAll(/\b([a-z]+(?:\s+[a-z]+){0,3})\s+\1\b/gi)) {
+        if (!doubledNames.has(phrase[1].toLowerCase())) repeated.push(`${where}: ${phrase[0]}`);
+      }
+      const sentences = text.split(/(?<=[.!?])\s+/).map((sentence) => sentence.trim());
+      sentences.forEach((sentence, index) => {
+        if (index && sentence && sentence === sentences[index - 1]) repeated.push(`${where}: ${sentence}`);
+      });
+    }
+  }
+  assert.deepEqual(repeated, []);
+});
+
+test("step references point to steps that exist", async () => {
+  const broken = [];
+  for (const recipe of await loadRawRecipes()) {
+    for (const { where, text } of recipeTextLines(recipe)) {
+      // Covers "step 16", "steps 2 and 3" and "steps 4 to 6".
+      for (const match of text.matchAll(/\bsteps? (\d+(?:(?:,\s*|\s+(?:and|or|to|through)\s+|\s*-\s*)\d+)*)/gi)) {
+        for (const number of match[1].match(/\d+/g)) {
+          if (Number(number) < 1 || Number(number) > recipe.instructions.length) broken.push(`${where}: ${match[0]}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(broken, []);
+});
+
+test("corrected recipe text stays consistent with its ingredients", async () => {
+  const recipes = new Map((await loadRawRecipes()).map((recipe) => [recipe.id, recipe]));
+  const recipe = (id) => recipes.get(id);
+  const baklava = recipe("baklava-croissant-bread-pudding");
+  const custard = baklava.instructions.findIndex((step) => /^Make the vanilla bean custard/.test(step));
+  assert.ok(custard >= 0 && custard < baklava.instructions.findIndex((step) => /^Pour the vanilla bean custard/.test(step)));
+  assert.ok(baklava.ingredients.includes("1/2 cup brown sugar (for syrup)"));
+  assert.deepEqual(baklava.groceryIngredients.filter(({ item }) => /sugar/.test(item)).map(({ item, quantity }) => [item, quantity]), [["brown sugar", 1.5], ["granulated sugar", 0.25]]);
+  assert.match(recipe("hot-honey-cheese-pizza").instructions[0], /Do steps 2 and 3 .*then skip to step 16/);
+  assert.ok(recipe("dutch-oven-chili").instructions.some((step) => /\bhoney\b/.test(step)));
+  assert.ok(recipe("homemade-beignets-with-french-hot-chocolate").ingredients.some((line) => /powdered sugar, plus more for dusting/.test(line)));
+  assert.ok(recipe("sourdough-fried-peaches-with-creme-anglaise").groceryIngredients.some(({ item }) => item === "avocado oil"));
+  assert.deepEqual(recipe("korean-bbq-bulgogi").groceryIngredients.filter(({ item }) => item === "neutral high-heat oil").map(({ quantity, unit }) => [quantity, unit]), [[5, "tsp"]]);
+  assert.match(recipe("chicken-fried-steak").notes.join(" "), /remaining 1\/4 cup whole milk/);
+  assert.match(recipe("mojo-roast-pork-cubano-sandwiches").notes.join(" "), /1 teaspoon dried oregano instead of 1 tablespoon fresh.*only 1 tablespoon pan juices/);
+  assert.match(recipe("vanilla-bean-cheesecake-with-white-chocolate-mousse").ingredients.join(" "), /24oz \(3 blocks; 680g\).*6oz \(170g\)/);
+  assert.equal(recipe("crispy-and-chewy-chocolate-chip-cookies").totalTime, "47 minutes");
+  const typos = [...recipes.values()].flatMap((entry) =>
+    recipeTextLines(entry).filter(({ text }) => /\bpizza butter\b|\btention\b|\bto the of\b/i.test(text)).map(({ where }) => where),
+  );
+  assert.deepEqual(typos, []);
+});
+
+test("total time covers prep, cooking and additional time", async () => {
+  const minutes = (value) => {
+    const match = String(value || "").trim().match(/^(?:(\d+) hours?)?\s*(?:(\d+) minutes?)?$/);
+    return match && (match[1] || match[2]) ? Number(match[1] || 0) * 60 + Number(match[2] || 0) : null;
+  };
+  // Additional time that happens during another phase, as the method describes.
+  const overlapping = {
+    "prime-rib": "the 3-hour room-temperature stand is part of the 3 hour 30 minute prep",
+    "hush-puppies": "the batter rests while the oil heats",
+  };
+  const short = [];
+  for (const recipe of await loadRawRecipes()) {
+    const parts = [recipe.prepTime, recipe.cookTime, recipe.additionalTime].filter(Boolean).map(minutes);
+    const total = minutes(recipe.totalTime);
+    if (total === null || !parts.length || parts.includes(null) || recipe.id in overlapping) continue;
+    const sum = parts.reduce((a, b) => a + b, 0);
+    if (total < sum) short.push(`${recipe.id}: ${recipe.totalTime} < ${sum} minutes`);
+  }
+  assert.deepEqual(short, []);
+});
+
+test("grocery entries are optional when every ingredient line naming them is optional", async () => {
+  const words = (text) => String(text).toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter((word) => word.length > 2);
+  const required = [];
+  for (const recipe of await loadRawRecipes()) {
+    recipe.groceryIngredients.forEach((entry, index) => {
+      const notes = [entry.note, ...(entry.notes || [])].join(" ");
+      if (entry.optional || /\boptional\b/i.test(notes)) return;
+      const keys = words(entry.display || entry.item);
+      const lines = recipe.ingredients.filter((line) => {
+        const lineWords = new Set(words(line));
+        return keys.length && keys.every((key) => lineWords.has(key) || lineWords.has(`${key}s`) || lineWords.has(key.replace(/s$/, "")));
+      });
+      if (lines.length && lines.every((line) => /\boptional\b/i.test(line))) required.push(`${recipe.id} groceryIngredients[${index}] ${entry.item}`);
+    });
+  }
+  assert.deepEqual(required, []);
+});
+
+test("corrected shopping-list entries agree with their ingredient lines", async () => {
+  const recipes = new Map((await loadRawRecipes()).map((recipe) => [recipe.id, recipe]));
+  const entry = (id, item) => recipes.get(id).groceryIngredients.filter((candidate) => candidate.item === item);
+  const expectations = [
+    ["skillet-meatball-subs", "red wine vinegar", [{ quantity: 0.5, unit: "tsp" }]],
+    ["hot-turkey-provolone-sandwiches", "Dijon mustard", [{ quantity: 1, unit: "tsp" }]],
+    ["hot-turkey-provolone-sandwiches", "low-sodium chicken broth", [{ quantity: 2, unit: "tbsp" }]],
+    ["hot-honey-chicken-cutlet-sandwiches", "honey", [{ quantity: 4, unit: "tsp" }]],
+    ["nashville-hot-chicken-sandwich", "Louisiana-style cayenne hot sauce", [{ quantity: 1, unit: "tbsp" }, { quantity: 0.5, unit: "tsp" }]],
+    ["nashville-hot-chicken-sandwich", "mayonnaise", [{ quantity: 2, unit: "tbsp" }]],
+    ["korean-bbq-bulgogi", "fresh ginger", [{ quantity: 1.5, unit: "tsp" }]],
+    ["korean-bbq-bulgogi", "green onion", [{ quantity: 3, unit: undefined }]],
+    ["banana-coffee-cake-pancakes", "banana", [{ quantity: { max: 3, min: 2 }, unit: undefined }]],
+    ["carne-asada-burritos-with-crispy-potatoes-and-roasted-arbol-tomatillo-drip-hot-sauce", "kosher salt", [{ quantity: 5.125, unit: "tsp" }]],
+    ["carne-asada-burritos-with-crispy-potatoes-and-roasted-arbol-tomatillo-drip-hot-sauce", "black pepper", [{ quantity: 1.375, unit: "tsp" }]],
+    ["sourdough-tortilla-smash-burger-tacos", "sourdough tortillas", []],
+    ["cold-italian-grinder-sandwiches", "pickles", []],
+    ["cold-italian-grinder-sandwiches", "giardiniera", [{ quantity: 12, unit: "oz" }]],
+  ];
+  for (const [id, item, expected] of expectations) {
+    assert.deepEqual(entry(id, item).map(({ quantity, unit }) => ({ quantity, unit })), expected, `${id} ${item}`);
+  }
+  assert.match(recipes.get("pan-seared-steak-garlic-butter").ingredients[0], /^1 lb .*\(1 steak\)/);
+  // Optional lines the name-matching check above cannot pair with their entries.
+  const optional = (id, item) => recipes.get(id).groceryIngredients.filter((candidate) => candidate.item === item).map((candidate) => candidate.optional === true);
+  assert.deepEqual(optional("cured-meat-cheese-snack-plate", "yellow onion"), [true]);
+  assert.deepEqual(optional("pickle-cheddar-sandwich", "yellow onion"), [true]);
+  assert.deepEqual(optional("brown-butter-blueberry-crumble-cake", "almond butter"), [true]);
+  assert.deepEqual(optional("brown-butter-blueberry-crumble-cake", "avocado oil or coconut oil"), [true]);
+});

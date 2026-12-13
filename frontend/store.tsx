@@ -74,6 +74,24 @@ export function createAppStore() {
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let messageTimer: ReturnType<typeof setTimeout> | undefined;
   let dirty = false;
+  // Unsaved changes beyond this tab's own view state. Only these stop this tab
+  // from following another tab's save.
+  let personalDirty = false;
+  // After any change from another tab that this tab cannot follow, it keeps its
+  // copy and warns until reloaded.
+  let followPaused = false;
+  // View, search, sort, filters and list toggles belong to the tab showing them.
+  const tabUiKeys = [
+    "activeView",
+    "mobileView",
+    "recipeSearch",
+    "recipeSort",
+    "filters",
+    "showFavoriteRecipesOnly",
+    "showSelectedRecipesOnly",
+  ] as const;
+  const isTabUiKey = (key: string) =>
+    (tabUiKeys as readonly string[]).includes(key);
   let disposed = false;
   let loadController: AbortController | null = null;
   let returnFocus: HTMLElement | null = null;
@@ -87,7 +105,8 @@ export function createAppStore() {
     clearTimeout(saveTimer);
     if (!dirty) return true;
     const saved = domain.persistState(state);
-    if (saved) dirty = false;
+    // A successful save proves this tab's copy is the saved state again.
+    if (saved) dirty = personalDirty = followPaused = false;
     patch({
       persistenceError: saved
         ? ""
@@ -108,15 +127,17 @@ export function createAppStore() {
     };
     action(draft);
     patch(draft);
+    personalDirty = true;
     schedule();
   }
   function setUi(next: Partial<UiState>) {
     patch({ ui: { ...state.ui, ...next } });
+    if (Object.keys(next).some((key) => !isTabUiKey(key))) personalDirty = true;
     schedule();
   }
   function replaceState(next: DurableState) {
     clearTimeout(saveTimer);
-    dirty = false;
+    dirty = personalDirty = false;
     patch({ ...next, persistenceError: "" });
   }
   function notify(message: string) {
@@ -311,16 +332,49 @@ export function createAppStore() {
   const onHidden = () => {
     if (document.visibilityState === "hidden") flush();
   };
+  function followOtherTab(previousRaw: string | null, nextRaw: string | null) {
+    // Another tab saved. A tab without unsaved personal changes adopts that save,
+    // so browsing or changing the theme in one tab never blocks saving in another.
+    const saved = domain.adoptSavedState(previousRaw, nextRaw);
+    if (!saved) return false;
+    const { runtime, mealPlan } = saved;
+    // Never prune here: this tab's catalog may be older than the other tab's, and
+    // pruning would drop valid recipes from the next save.
+    if (state.loadState === "ready")
+      domain.recompute(runtime, state.recipes, { keepChecks: true });
+    const ui: UiState = { ...saved.ui };
+    for (const key of tabUiKeys) {
+      if (state.ui[key] === undefined) delete ui[key];
+      else Object.assign(ui, { [key]: state.ui[key] });
+    }
+    patch({ runtime, mealPlan, ui, persistenceError: "" });
+    return true;
+  }
   const onStorage = (event: StorageEvent) => {
     if (
-      event.key === null ||
-      event.key === "offline_recipebook_state_snapshot" ||
-      event.key === "offline_recipebook_storage_version"
+      event.key !== null &&
+      event.key !== "offline_recipebook_state_snapshot" &&
+      event.key !== "offline_recipebook_storage_version"
     )
-      patch({
-        persistenceError:
-          "Your recipe book changed in another tab. Export any unsaved changes, then reload to use the latest saved state.",
-      });
+      return;
+    // A new tab writing the current version marker changes nothing.
+    if (
+      event.key === "offline_recipebook_storage_version" &&
+      event.newValue === String(domain.currentStorageVersion)
+    )
+      return;
+    if (
+      event.key === "offline_recipebook_state_snapshot" &&
+      !followPaused &&
+      !personalDirty &&
+      followOtherTab(event.oldValue, event.newValue)
+    )
+      return;
+    followPaused = true;
+    patch({
+      persistenceError:
+        "Your recipe book changed in another tab. Export any unsaved changes, then reload to use the latest saved state.",
+    });
   };
   window.addEventListener("popstate", onPop);
   window.addEventListener("online", onNetwork);
