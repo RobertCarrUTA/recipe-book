@@ -121,12 +121,14 @@
     {
       "item": "almond butter",
       "quantity": 3,
-      "unit": "tbsp"
+      "unit": "tbsp",
+      "optional": true
     },
     {
       "item": "avocado oil or coconut oil",
       "quantity": 2,
-      "unit": "tbsp"
+      "unit": "tbsp",
+      "optional": true
     }
   ],
   "id": "brown-butter-blueberry-crumble-cake",
@@ -157,7 +159,7 @@
     "Large pinch of salt (optional salted caramel)"
   ],
   "instructions": [
-    "Preheat the oven to 350F. Preheat the oven to 350F. Grease a 9” cake or springform pan with butter, then line the bottom with a parchment paper circle. Set aside.",
+    "Preheat the oven to 350F. Grease a 9” cake or springform pan with butter, then line the bottom with a parchment paper circle. Set aside.",
     "Add the butter to a saucepan over medium-high heat. Allow to melt and brown, while stirring continuously (~5-8 minutes). As the butter continues to cook, you'll notice that it starts to foam up across the surface (after about 2 minutes). Stir frequently to prevent the milk solids from burning. Continue cooking, stirring with a spatula, until the milk solids begin to brown (the brown specks at the bottom of the pan) and the color starts to deepen. Once the brown butter reaches a deep golden amber color and smells nutty, remove from the heat and immediately pour into a large bowl. Set aside to cool slightly (about 15-20 minutes).",
     "Prepare the blueberries. In a medium bowl, mix together the blueberries, lemon juice, flour, and sugar until the blueberries are coated in the flour and sugar. Set aside.",
     "Prepare the crumb topping. In a medium bowl, combine the flour, brown sugar, cinnamon, salt, and butter. Use a fork, your hands, or handheld electric mixer to mix until combined and the mixture is crumbly. Set aside until ready to use.",

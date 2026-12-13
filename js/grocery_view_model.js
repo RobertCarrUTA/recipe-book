@@ -70,10 +70,10 @@ function sourceHasNote(source, note) {
 
 function shouldShowOptionalNote(sources) {
   if (!Array.isArray(sources) || sources.length === 0) return true;
-  return sources.every((source) => sourceHasNote(source, "optional"));
+  return sources.every((source) => !source?.required && sourceHasNote(source, "optional"));
 }
 
-export function getDisplayNotes(notes, sources = []) {
+export function getDisplayNotes(notes, sources = [], displayName = "") {
   const hiddenNotes = new Set([
     "amount not specified",
     "as needed",
@@ -87,11 +87,26 @@ export function getDisplayNotes(notes, sources = []) {
     "to taste",
   ]);
 
-  return (notes || []).filter((note) => {
+  // On a line merged from several recipes, a recipe's own total ("4.5 g total") no
+  // longer matches the combined amount; it stays on that recipe's detail. Other notes,
+  // such as can sizes, still help the shopper and stay on the line.
+  const merged = Array.isArray(sources) && sources.length > 1;
+  const shown = (notes || []).filter((note) => {
     const lower = String(note).toLowerCase();
-    if (lower === "optional" && !shouldShowOptionalNote(sources)) return false;
+    if (lower === "optional") return shouldShowOptionalNote(sources);
+    if (merged && /\btotal\b/.test(lower) && !sources.every((source) => sourceHasNote(source, note))) return false;
     return !hiddenNotes.has(lower) && !/^juice of\b/.test(lower);
   });
+  // Name other products merged into this line, so none hides under the line's name.
+  const lineName = String(displayName || "").toLowerCase();
+  const others = [];
+  (sources || []).forEach((source) => {
+    Object.keys(source?.displayCounts || {}).forEach((display) => {
+      if (lineName && display.toLowerCase() !== lineName && !others.includes(display)) others.push(display);
+    });
+  });
+  if (others.length) shown.push(`includes ${others.join(", ")}`);
+  return shown;
 }
 
 export function getSourceDetailNotes(notes) {
@@ -120,14 +135,26 @@ export function getGrocerySourceDetail(source, options = {}) {
   const title = source && source.title ? source.title : "";
   if (!title) return { metaText: "", title: "" };
 
-  const notes = getSourceDetailNotes(source.notes);
+  let notes = getSourceDetailNotes(source.notes);
+  // A recipe that needs some of this and may add more: name the optional part.
+  if (source.required && notes.some((note) => String(note).toLowerCase() === "optional")) {
+    notes = notes.filter((note) => !["optional", "amount not specified"].includes(String(note).toLowerCase()));
+    if (source.optionalTotals) notes.push(`${formatTotalsForKey(source.optionalTotals, options)} optional`);
+    if (source.optionalUnquantified) notes.push("plus an optional amount");
+  }
   const totalsText = source.totals ? formatTotalsForKey(source.totals, options) : "";
   const multiplierText = isScaledSource(source) ? formatRecipeMultiplier(source.multiplier) : "";
   const notesText = [...notes, multiplierText].filter(Boolean).join(", ");
+  // Name the product this recipe actually uses when it differs from the line's name.
+  const lineName = String(options.displayName || "").toLowerCase();
+  const productText = Object.keys(source.displayCounts || {})
+    .filter((display) => display.toLowerCase() !== lineName)
+    .join(", ");
   let metaText = "";
 
   if (totalsText && notesText) metaText = `${totalsText} (${notesText})`;
   else metaText = totalsText || notesText;
+  if (productText) metaText = metaText ? `${productText}: ${metaText}` : productText;
 
   return { metaText, title };
 }
