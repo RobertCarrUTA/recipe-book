@@ -70,6 +70,12 @@ export function createAppStore() {
     url.searchParams.set("view", state.view);
     history.replaceState({ recipeBook: true }, "", url);
   }
+  // Cooking progress lasts for the visit only; a reload during cooking leaves its
+  // history entry behind, which becomes an ordinary entry again.
+  if (history.state?.cooking) {
+    const { cooking: _cooking, ...rest } = history.state;
+    history.replaceState(rest, "", location.href);
+  }
   const listeners = new Set<() => void>();
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let messageTimer: ReturnType<typeof setTimeout> | undefined;
@@ -197,9 +203,18 @@ export function createAppStore() {
   }
   function cook(recipe: Recipe) {
     clearTimeout(messageTimer);
+    // Cooking gets its own history entry at the same address, so Back (or the
+    // Android back gesture) leaves cooking first and returns to what was beneath it.
+    history.pushState(
+      { ...(history.state || {}), recipeBook: true, cooking: recipe.id },
+      "",
+      location.href,
+    );
     patch({ cooking: { recipeId: recipe.id, step: 0 }, message: "" });
   }
   function setCooking(cooking: AppState["cooking"]) {
+    // Closing cooking also removes its history entry.
+    if (!cooking && state.cooking && history.state?.cooking) history.back();
     patch({ cooking });
   }
   function setSelected(recipe: Recipe, selected: boolean) {
@@ -309,6 +324,14 @@ export function createAppStore() {
     }
   }
   const onPop = () => {
+    const cookingId = history.state?.cooking;
+    if (state.cooking && !cookingId) patch({ cooking: null });
+    else if (
+      !state.cooking &&
+      cookingId &&
+      state.recipes.some((recipe) => recipe.id === cookingId)
+    )
+      patch({ cooking: { recipeId: cookingId, step: 0 } });
     const next = route();
     if (
       next.recipeId &&
