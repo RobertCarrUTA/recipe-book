@@ -15,8 +15,15 @@ function getGroceryEntryGroup(canonicalKey) {
   return isManualGroceryItemKey(canonicalKey) ? "Manual Items" : determineGroupForKey(canonicalKey);
 }
 
-function sortGroceryEntries(entries) {
-  return entries.slice().sort((left, right) => left.canonicalKey.localeCompare(right.canonicalKey));
+// Order by the name the shopper sees (manual items' keys are random ids, and a line's
+// shown name can differ from its key), then by key so equal names stay stable.
+export function sortGroceryEntries(entries, runtimeState = {}) {
+  const name = (entry) => runtimeState.displayNamesByKey?.[entry.canonicalKey] || entry.canonicalKey;
+  return entries.slice().sort(
+    (left, right) =>
+      name(left).localeCompare(name(right), undefined, { sensitivity: "base", numeric: true }) ||
+      left.canonicalKey.localeCompare(right.canonicalKey)
+  );
 }
 
 export function getGroceryExportEntries(runtimeState = {}) {
@@ -70,7 +77,7 @@ export function createGroceryListText(runtimeState = {}, uiState = {}, options =
   lines.push("");
 
   if (!uiState.groupItems) {
-    sortGroceryEntries(visibleEntries).forEach((entry) => {
+    sortGroceryEntries(visibleEntries, runtimeState).forEach((entry) => {
       lines.push(formatGroceryExportEntry(entry, runtimeState));
     });
     return `${lines.join("\n")}\n`;
@@ -85,7 +92,7 @@ export function createGroceryListText(runtimeState = {}, uiState = {}, options =
   sortGroceryGroups(Object.keys(entriesByGroup)).forEach((group, index) => {
     if (index > 0) lines.push("");
     lines.push(group);
-    sortGroceryEntries(entriesByGroup[group]).forEach((entry) => {
+    sortGroceryEntries(entriesByGroup[group], runtimeState).forEach((entry) => {
       lines.push(formatGroceryExportEntry(entry, runtimeState));
     });
   });

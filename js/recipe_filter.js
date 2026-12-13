@@ -1,6 +1,9 @@
 import { normalizeWhitespace } from "./normalization.js";
 
 const searchSeparatorPattern = /[\u2010-\u2015/_-]+/g;
+// Straight and curly apostrophes (phone keyboards type ’) are dropped so "Frank's",
+// "Frank’s" and "Franks" match, and "za'atar" matches "Zaatar".
+const apostrophePattern = /['\u2018\u2019\u02bc\u2032`]/g;
 const recipeFilterKeys = Object.freeze(["collection", "status", "rating", "difficulty", "equipment"]);
 
 export function normalizeForSearch(text) {
@@ -8,6 +11,8 @@ export function normalizeForSearch(text) {
     String(text || "")
       .normalize("NFKD")
       .replace(/\p{Mark}+/gu, "")
+      .replace(apostrophePattern, "")
+      .replace(/&/g, " and ")
       .replace(searchSeparatorPattern, " ")
   ).toLowerCase();
 }
