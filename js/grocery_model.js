@@ -310,7 +310,27 @@ export function getRecipeGroceryIngredients(recipe) {
   return groceryIngredients.flatMap((entry) => normalizeParsedIngredients(parseStructuredGroceryIngredient(entry)));
 }
 
+function rangeGrew(before = {}, after = {}) {
+  return Object.entries(after).some(([unit, range]) => {
+    const previous = before[unit];
+    return !previous || range.max > previous.max + 1e-9 || range.min > previous.min + 1e-9;
+  });
+}
+
+// A check means "I have this amount". It ends when its line leaves the list, so it
+// can never reappear checked or stay hidden, and when the line needs more than before.
+function reconcileGroceryChecks(runtimeState, previousTotals) {
+  const checks = runtimeState.groceryCheckedByKey || {};
+  const { totalsByKey, notesByKey, sourcesByKey } = runtimeState.grocery;
+  Object.keys(checks).forEach((key) => {
+    const listed = key in totalsByKey || key in notesByKey || key in sourcesByKey;
+    if (!listed || (previousTotals[key] && rangeGrew(previousTotals[key], totalsByKey[key]))) delete checks[key];
+  });
+  runtimeState.groceryCheckedByKey = checks;
+}
+
 export function recomputeGroceryState(runtimeState, recipes) {
+  const previousTotals = runtimeState.grocery?.totalsByKey || {};
   runtimeState.grocery = createEmptyGroceryState();
   runtimeState.displayNamesByKey = {};
 
@@ -324,6 +344,7 @@ export function recomputeGroceryState(runtimeState, recipes) {
   Object.values(runtimeState.manualGroceryItemsById || {}).forEach((item) => {
     addManualItemToGroceryState(runtimeState, item);
   });
+  reconcileGroceryChecks(runtimeState, previousTotals);
 }
 
 export function pruneRecipeRuntimeState(runtimeState, recipes) {

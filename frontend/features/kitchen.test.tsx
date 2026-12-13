@@ -271,6 +271,28 @@ describe("Planner", () => {
       "rice-bowl": true,
     });
   });
+  it("starts a list rebuilt from the same plan unchecked", async () => {
+    const { user, store } = setup("plan", (store) => {
+      selectSoup(store);
+      store.planAdd("monday", "bean-soup");
+      store.mutate((draft) => {
+        for (const key of Object.keys(draft.runtime.grocery.totalsByKey))
+          draft.runtime.groceryCheckedByKey[key] = true;
+      });
+    });
+    expect(
+      Object.keys(store.getSnapshot().runtime.groceryCheckedByKey).length,
+    ).toBeGreaterThan(0);
+    await user.click(
+      screen.getByRole("button", { name: "Build grocery list" }),
+    );
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Build grocery list",
+      }),
+    );
+    expect(store.getSnapshot().runtime.groceryCheckedByKey).toEqual({});
+  });
   it("removes one assignment and confirms clearing the rest without changing groceries", async () => {
     const { user, store } = setup("plan", (store) => {
       selectSoup(store);
