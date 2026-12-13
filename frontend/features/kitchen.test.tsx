@@ -309,6 +309,20 @@ describe("Planner", () => {
       ),
     );
   });
+  it("moves focus to the previous meal after removing the last one", async () => {
+    const { user } = setup("plan", (store) => {
+      store.planAdd("friday", "bean-soup");
+      store.planAdd("friday", "rice-bowl");
+    });
+    await user.click(
+      screen.getByRole("button", { name: "Remove Rice Bowl from Friday" }),
+    );
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Remove Bean Soup from Friday" }),
+      ),
+    );
+  });
   it("confirms replacing an existing grocery recipe selection", async () => {
     const { user, store } = setup("plan", (store) => {
       selectSoup(store);

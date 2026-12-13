@@ -150,10 +150,18 @@ export function Planner() {
                               planRemove(key, recipeId);
                               // The focused button is gone: keep the keyboard in
                               // this day, on the next meal or else the day's picker.
+                              // Compare data values rather than build a selector:
+                              // stored plan ids can contain any character.
                               setTimeout(() =>
                                 (neighbor
-                                  ? document.querySelector<HTMLElement>(
-                                      `[data-plan-remove="${key}:${neighbor}"]`,
+                                  ? Array.from(
+                                      document.querySelectorAll<HTMLElement>(
+                                        "[data-plan-remove]",
+                                      ),
+                                    ).find(
+                                      (button) =>
+                                        button.dataset.planRemove ===
+                                        `${key}:${neighbor}`,
                                     )
                                   : document.getElementById(`${id}-add-${key}`)
                                 )?.focus(),
