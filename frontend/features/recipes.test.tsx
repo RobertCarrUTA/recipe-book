@@ -179,3 +179,26 @@ it("warns when another tab changes the storage version", () => {
   );
   expect(store.getSnapshot().persistenceError).toMatch(/another tab/);
 });
+it("labels nutrition facts in words", () => {
+  const [withNutrition] = normalizeRecipes([
+    {
+      id: "chili",
+      title: "Chili",
+      collections: ["soups-stews"],
+      ingredients: ["Beans"],
+      groceryIngredients: [{ item: "beans", quantity: 1, unit: "cup" }],
+      instructions: ["Simmer."],
+      nutrition: { saturatedFat: "8 g", calories: "520 kcal" },
+    },
+  ]);
+  act(() => {
+    store.patch({ recipes: [...recipes, withNutrition] });
+    store.openRecipe("chili");
+  });
+  mount();
+  const labels = Array.from(
+    document.querySelectorAll(".nutrition dt"),
+    (node) => node.textContent,
+  );
+  expect(labels).toEqual(["Calories", "Saturated Fat"]);
+});
