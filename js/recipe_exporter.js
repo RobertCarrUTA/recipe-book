@@ -72,9 +72,12 @@ export function createRecipeFormattedText(recipe = {}) {
   pushMetaLine(metaLines, "Additional Time", recipe.additionalTime);
   pushMetaLine(metaLines, "Total Time", recipe.totalTime);
   pushMetaLine(metaLines, "Servings", servingsText);
+  // Servings already shows the yield when there are no servings.
+  if (recipe.servings) pushMetaLine(metaLines, "Yield", recipe.yield);
 
   if (recipe.tags) {
     pushMetaLine(metaLines, "Status", recipe.tags.status);
+    pushMetaLine(metaLines, "Personal Rating", recipe.tags.rating);
     pushMetaLine(metaLines, "Difficulty", recipe.tags.difficulty);
   }
 
