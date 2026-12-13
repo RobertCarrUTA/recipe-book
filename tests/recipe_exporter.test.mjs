@@ -63,3 +63,19 @@ test("recipe export file names use simple safe slugs", () => {
   assert.equal(getRecipeExportFileName({ title: "Dad's Chili & Rice" }, "text"), "dad-s-chili-and-rice.txt");
   assert.equal(getRecipeExportFileName({ id: "chicken-fried-steak" }, "json"), "chicken-fried-steak.json");
 });
+
+test("the text export keeps the yield and personal rating", () => {
+  const text = createRecipeFormattedText({
+    title: "Galbi",
+    servings: "4",
+    yield: "About 2 pounds",
+    tags: { status: "tried", rating: "great", difficulty: "medium" },
+    ingredients: ["Short ribs"],
+    instructions: ["Grill."],
+  });
+  assert.match(text, /^Yield: About 2 pounds$/m);
+  assert.match(text, /^Personal Rating: great$/m);
+  const noServings = createRecipeFormattedText({ title: "Stock", yield: "2 quarts", ingredients: ["Bones"], instructions: ["Simmer."] });
+  assert.doesNotMatch(noServings, /^Yield:/m);
+  assert.match(noServings, /2 quarts/);
+});
