@@ -179,3 +179,33 @@ it("warns when another tab changes the storage version", () => {
   );
   expect(store.getSnapshot().persistenceError).toMatch(/another tab/);
 });
+const reviewedPie = () =>
+  normalizeRecipes([
+    {
+      id: "pie",
+      title: "Pie",
+      collections: ["desserts"],
+      ingredients: ["Apples"],
+      groceryIngredients: [{ item: "apples", quantity: 4 }],
+      instructions: ["Bake."],
+      rating: { value: 5, count: 1 },
+    },
+  ])[0];
+it("says 1 review, not 1 reviews", () => {
+  act(() => {
+    store.patch({ recipes: [...recipes, reviewedPie()] });
+    store.openRecipe("pie");
+  });
+  mount();
+  expect(screen.getByText(/Rating 5 · 1 review$/)).toBeTruthy();
+});
+it("says Show 1 recipe, not Show 1 recipes", async () => {
+  const user = userEvent.setup();
+  act(() => {
+    store.patch({ recipes: [...recipes, reviewedPie()] });
+    store.setUi({ recipeSearch: "pie" });
+  });
+  mount();
+  await user.click(screen.getByRole("button", { name: /^Filters/ }));
+  expect(screen.getByRole("button", { name: "Show 1 recipe" })).toBeTruthy();
+});
