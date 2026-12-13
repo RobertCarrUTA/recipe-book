@@ -233,7 +233,9 @@ describe("Planner", () => {
     );
     const days = screen.getAllByRole("combobox");
     await user.selectOptions(days[0], "bean-soup");
+    await user.click(screen.getByRole("button", { name: "Add to Monday" }));
     await user.selectOptions(days[2], "bean-soup");
+    await user.click(screen.getByRole("button", { name: "Add to Wednesday" }));
     expect(
       (
         within(days[0]).getByRole("option", {
@@ -251,6 +253,20 @@ describe("Planner", () => {
       "Coffee",
     );
     expect(store.getSnapshot().view).toBe("grocery");
+  });
+  it("adds nothing while choosing, only when Add is pressed", async () => {
+    const { user, store } = setup("plan");
+    const tuesday = screen.getAllByRole("combobox")[1];
+    const add = screen.getByRole("button", { name: "Add to Tuesday" });
+    expect((add as HTMLButtonElement).disabled).toBe(true);
+    // Windows browsers fire a change for each arrow key on a closed select.
+    fireEvent.change(tuesday, { target: { value: "bean-soup" } });
+    fireEvent.change(tuesday, { target: { value: "rice-bowl" } });
+    expect(store.getSnapshot().mealPlan.days.tuesday).toEqual([]);
+    await user.click(add);
+    expect(store.getSnapshot().mealPlan.days.tuesday).toEqual(["rice-bowl"]);
+    expect((tuesday as HTMLSelectElement).value).toBe("");
+    expect((add as HTMLButtonElement).disabled).toBe(true);
   });
   it("confirms replacing an existing grocery recipe selection", async () => {
     const { user, store } = setup("plan", (store) => {

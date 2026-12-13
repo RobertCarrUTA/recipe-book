@@ -23,7 +23,6 @@ export function Planner() {
   const {
     state,
     mutate,
-    planAdd,
     planRemove,
     cook,
     notify,
@@ -163,33 +162,12 @@ export function Planner() {
                   <li className="kitchen-day-empty">Nothing planned yet.</li>
                 )}
               </ul>
-              <label
-                className="kitchen-day-picker"
-                htmlFor={`${id}-add-${key}`}
-              >
-                <span>Add a recipe</span>
-                <select
-                  id={`${id}-add-${key}`}
-                  className="field"
-                  value=""
-                  disabled={state.loadState !== "ready"}
-                  onChange={(event) => {
-                    if (event.target.value) planAdd(key, event.target.value);
-                  }}
-                >
-                  <option value="">Choose a recipe…</option>
-                  {state.recipes.map((recipe) => (
-                    <option
-                      key={recipe.id}
-                      value={recipe.id}
-                      disabled={planned.includes(recipe.id)}
-                    >
-                      {recipe.title}
-                      {planned.includes(recipe.id) ? " — already planned" : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <DayPicker
+                inputId={`${id}-add-${key}`}
+                day={key}
+                dayLabel={day.label}
+                planned={planned}
+              />
             </section>
           );
         })}
@@ -223,5 +201,61 @@ export function Planner() {
         confirmLabel="Build grocery list"
       />
     </section>
+  );
+}
+
+function DayPicker({
+  inputId,
+  day,
+  dayLabel,
+  planned,
+}: {
+  inputId: string;
+  day: DayKey;
+  dayLabel: string;
+  planned: string[];
+}) {
+  const { state, planAdd } = useApp();
+  // Choosing only selects. Windows browsers fire a change for every arrow key or
+  // typed letter on a closed select, so adding needs its own explicit action.
+  const [choice, setChoice] = useState("");
+  const ready = state.loadState === "ready";
+  const canAdd = ready && Boolean(choice) && !planned.includes(choice);
+  return (
+    <div className="kitchen-day-picker">
+      <label htmlFor={inputId}>Add a recipe</label>
+      <div className="kitchen-day-picker-row">
+        <select
+          id={inputId}
+          className="field"
+          value={choice}
+          disabled={!ready}
+          onChange={(event) => setChoice(event.target.value)}
+        >
+          <option value="">Choose a recipe…</option>
+          {state.recipes.map((recipe) => (
+            <option
+              key={recipe.id}
+              value={recipe.id}
+              disabled={planned.includes(recipe.id)}
+            >
+              {recipe.title}
+              {planned.includes(recipe.id) ? " — already planned" : ""}
+            </option>
+          ))}
+        </select>
+        <button
+          className="button quiet"
+          disabled={!canAdd}
+          aria-label={`Add to ${dayLabel}`}
+          onClick={() => {
+            planAdd(day, choice);
+            setChoice("");
+          }}
+        >
+          Add
+        </button>
+      </div>
+    </div>
   );
 }

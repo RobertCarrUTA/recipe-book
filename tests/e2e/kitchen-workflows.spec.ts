@@ -288,6 +288,7 @@ for (const viewport of [
         .getByRole("combobox")
         .nth(1)
         .selectOption("chicken-fried-steak");
+      await page.getByRole("button", { name: "Add to Tuesday" }).click();
       await page
         .getByRole("button", { name: "Build grocery list", exact: true })
         .click();
