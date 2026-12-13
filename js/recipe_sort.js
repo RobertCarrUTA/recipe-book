@@ -45,9 +45,12 @@ function parseDurationPhrases(text) {
   Object.entries(unicodeFractions).forEach(([symbol, fraction]) => {
     normalized = normalized.replaceAll(symbol, ` ${fraction}`);
   });
-  // "60 to 90 minutes" -> "60 minutes to 90 minutes"
+  // "1-1/2 hours" is one and a half hours, not a range.
+  normalized = normalized.replace(/(\d)-(\d+\/\d+)/g, "$1 $2");
+  // "60 to 90 minutes" or "3 to 3 1/2 hours" -> "60 minutes to 90 minutes"
+  const amount = String.raw`\d+(?:\.\d+)?(?:\s+\d+\/\d+)?|\d+\/\d+`;
   normalized = normalized.replace(
-    new RegExp(String.raw`(\d+(?:\.\d+)?)\s*(?:-|–|—|to)\s*(\d+(?:\.\d+)?)\s*(${durationUnit})\b`, "g"),
+    new RegExp(String.raw`(${amount})\s*(?:-|–|—|\bto\b)\s*(${amount})\s*(${durationUnit})\b`, "g"),
     "$1 $3 to $2 $3"
   );
 
@@ -75,7 +78,9 @@ function parseDurationPhrases(text) {
 
   const items = [];
   phrases.forEach((phrase, index) => {
-    const isRange = index > 0 && /\bto\b|[-–—]|\bor\b/.test(phrase.connector);
+    // Only "to", "or" or a lone dash between two times makes a range; a hyphen
+    // inside a word ("steam-dry", "warm-up") does not.
+    const isRange = index > 0 && /(?:^|[\s,])(?:to|or)\s*$|^\s*[-–—]\s*$/.test(phrase.connector);
     if (isRange) items[items.length - 1] = Math.min(items[items.length - 1], phrase.minutes);
     else items.push(phrase.minutes);
   });

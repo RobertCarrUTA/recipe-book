@@ -137,6 +137,12 @@ test("recipe times read ranges once and mixed fractions correctly", () => {
     ["50 minutes plus 30 minutes to 12 hours marinating", 80],
     ["1 hour and 10 minutes", 70],
     ["1 hour 30 minutes", 90],
+    ["3 to 3 1/2 hours", 180],
+    ["1-1/2 hours", 90],
+    ["45 minutes - 1 hour", 45],
+    ["10 minutes potato steam-dry time, 10 minutes chile soak, 10 minutes sauce rest, plus 3 minutes resting", 33],
+    ["1 hour dough chill, at least 2 hours shaped-crust chill, 15 minutes par-baked-crust cooling, and at least 4 hours setting", 435],
+    ["4 to 6 minutes for the pizza, plus 3 to 3 1/2 hours for the birria", 184],
   ];
   for (const [text, minutes] of cases) assert.equal(parseRecipeDurationMinutes(text), minutes, text);
 });
