@@ -1,6 +1,8 @@
 import { normalizeWhitespace } from "./normalization.js";
 
-const searchSeparatorPattern = /[\u2010-\u2015/_-]+/g;
+// Punctuation separates words, so "garlic, butter" finds what "garlic butter" does.
+// A point inside a number ("1.5") stays.
+const searchSeparatorPattern = /(?:[\u2010-\u2015/_,;:!?()[\]{}"\u201c\u201d+*|\\-]|\.(?!\d))+/g;
 // Straight and curly apostrophes (phone keyboards type ’) are dropped so "Frank's",
 // "Frank’s" and "Franks" match, and "za'atar" matches "Zaatar".
 const apostrophePattern = /['\u2018\u2019\u02bc\u2032`]/g;
