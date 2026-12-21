@@ -229,3 +229,14 @@ test('the active worker never prunes a newer installing or waiting release',asyn
     await h.context.cleanupUnusedShells();assert.deepEqual(h.deleted,[]);
   }
 });
+
+test('opening a published file shows that file, online or offline, while recipe addresses open the app',async()=>{
+  const license='Project license text';let online=true;
+  const withLicense={...config,shell:[...config.shell,{path:'LICENSE.md',sha256:sha256(license)}]};
+  const h=harness(async input=>{if(!online)throw new TypeError('offline');const url=target(input);return url.endsWith('recipes.json')?recipes():new Response(url.endsWith('.md')?license:url.endsWith('.js')?'complete app':'network page');},withLicense);
+  await h.context.installRelease();
+  for(online of [true,false]){
+    assert.equal(await(await navigate(h,`${scope}LICENSE.md`).response()).text(),license);
+    for(const page of ['','index.html','404.html','chili','?view=settings'])assert.equal(await(await navigate(h,`${scope}${page}`).response()).text(),'complete shell',page);
+  }
+});

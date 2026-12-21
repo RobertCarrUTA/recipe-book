@@ -167,6 +167,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== new URL(SCOPE).origin || !url.pathname.startsWith(new URL(SCOPE).pathname)) return;
   if (url.pathname === new URL(RECIPE_URL).pathname) event.respondWith(recipeResponse(request));
-  else if (request.mode === 'navigate') event.respondWith(navigationResponse(request));
+  // Published files such as the license notices open as themselves, not as the app.
+  else if (request.mode === 'navigate' && (HTML.has(ASSETS.get(`${url.origin}${url.pathname}`)?.path) || !ASSETS.has(`${url.origin}${url.pathname}`))) event.respondWith(navigationResponse(request));
   else if (ASSETS.has(`${url.origin}${url.pathname}`) || url.pathname.startsWith(new URL('assets/', SCOPE).pathname)) event.respondWith(shellResponse(request, event.clientId));
 });
