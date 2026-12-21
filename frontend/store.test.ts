@@ -606,6 +606,23 @@ describe("cooking and browser history", () => {
     expect(store.getSnapshot().cooking).toBeNull();
     expect(store.getSnapshot().recipeId).toBe("bean-soup");
   });
+  it("closing cooking keeps the view beneath a recipe opened from groceries", () => {
+    const store = storeAt();
+    store.patch({ recipes, loadState: "ready" });
+    store.navigate("grocery");
+    store.openRecipe("bean-soup", true);
+    const recipeEntry = history.state;
+    store.cook(recipes[0]);
+    const cookingEntry = history.state;
+    back(recipeEntry);
+    expect(store.getSnapshot().recipeId).toBe("bean-soup");
+    expect(store.getSnapshot().view).toBe("grocery");
+    back(cookingEntry);
+    expect(store.getSnapshot().cooking?.recipeId).toBe("bean-soup");
+    expect(store.getSnapshot().view).toBe("grocery");
+    back({ ...recipeEntry, view: "nonsense" });
+    expect(store.getSnapshot().view).toBe("recipes");
+  });
   it("Back from cooking started in the planner stays on the planner", () => {
     const store = storeAt();
     store.patch({ recipes, loadState: "ready" });

@@ -179,6 +179,15 @@ for (const viewport of [
         page.getByRole("heading", { name: "Your grocery list" }),
       ).toBeVisible();
       await expect(source).toBeFocused();
+      // Cooking from that recipe returns to the same place too.
+      await source.click();
+      await page.getByRole("button", { name: "Start cooking" }).click();
+      await expect(page.locator(".kitchen-cooking")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.locator(".kitchen-cooking")).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(source).toBeFocused();
     });
 
     test("fifth and last grocery items remain reachable by pointer; hide and clear preserve semantics", async ({
