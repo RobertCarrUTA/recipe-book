@@ -34,6 +34,21 @@ function isChocolateFamily(raw) {
   ].some((term) => raw.includes(term));
 }
 
+// "Unsalted", "salt-free" and "no-salt-added" describe another product, not salt.
+function isSalt(raw) {
+  return /\bsalt\b(?!-free)/.test(raw.replace(/\bno[- ]salt\b/g, ""));
+}
+
+// "Low-moisture whole-milk mozzarella" is a cheese, not milk.
+function isMilk(raw) {
+  return raw.includes("milk") && !/\b(?:cheese|mozzarella)\b/.test(raw);
+}
+
+// A vegetable mix such as "frozen corn and carrots" is its own product.
+function isCarrot(raw) {
+  return raw.includes("carrot") && !/\band carrots?\b/.test(raw);
+}
+
 export const canonicalNoteTokens = Object.freeze([
   "divided",
   "for dredging",
@@ -61,6 +76,11 @@ export const leadingIngredientRules = freezeRuleList([
   { includes: "no-salt-added lentils", base: "no-salt-added lentils" },
   { includes: "no-salt-added tomato paste", base: "no-salt-added tomato paste" },
   { includes: "thai basil", base: "thai basil" },
+  {
+    pattern: /^low-moisture whole-milk mozzarella\b/,
+    base: "low-moisture mozzarella cheese",
+    display: "low-moisture whole-milk mozzarella",
+  },
   {
     includesAny: ["dark or semi sweet chocolate", "dark or semi-sweet chocolate"],
     base: "chocolate",
@@ -102,7 +122,7 @@ export const commodityIngredientRules = freezeRuleList([
   { includes: "whole milk", base: "whole milk" },
   { includes: "skim milk", base: "skim milk" },
   { includes: "2% milk", base: "2% milk" },
-  { includes: "milk", base: "milk" },
+  { match: isMilk, base: "milk" },
   { pattern: /\begg\s+yolks?\b/, base: "egg yolk" },
   { pattern: /\begg\s+whites?\b/, base: "egg whites" },
   { pattern: /\beggs?\b/, base: "egg" },
@@ -118,7 +138,7 @@ export const commodityIngredientRules = freezeRuleList([
   { includes: "celery salt", base: "celery salt" },
   { includes: "sea salt", base: "sea salt" },
   { includes: "kosher salt", base: "kosher salt" },
-  { includes: "salt", base: "salt" },
+  { match: isSalt, base: "salt" },
   { includes: "black pepper", base: "black pepper" },
   { pattern: /^(?:ground\s+)?pepper$/, base: "pepper" },
 ]);
@@ -139,7 +159,8 @@ export const ingredientRules = freezeRuleList([
     includesAny: ["cabbage and carrot coleslaw mix", "coleslaw mix"],
     base: "plain shredded cabbage and carrot coleslaw mix",
   },
-  { includes: "carrot", base: "carrot" },
+  { includes: "baby carrot", base: "baby carrot" },
+  { match: isCarrot, base: "carrot" },
   { includes: "celery seed", base: "celery seed" },
   { includes: "celery", base: "celery" },
   { includes: "potato hot dog bun", base: "potato hot dog buns" },
@@ -150,7 +171,7 @@ export const ingredientRules = freezeRuleList([
   { includes: "sweet potato", base: "sweet potato" },
   { includes: "yukon gold", base: "yukon gold potato", display: "Yukon gold potato" },
   { includes: "baby yellow", base: "baby yellow potato" },
-  { includes: "potato", base: "potato" },
+  { pattern: /potato(?!\s+starch)/, base: "potato" },
   {
     includesAll: ["chicken breast", "boneless skinless"],
     base: "boneless skinless chicken breast",
@@ -200,7 +221,7 @@ export const ingredientRules = freezeRuleList([
   { includes: "blueberries", base: "blueberries" },
   { includes: "raspberries", base: "raspberries" },
   { includes: "mixed berries", base: "mixed berries" },
-  { includes: "berries", base: "berries" },
+  { pattern: /\bberries\b/, base: "berries" },
   { includes: "banana", base: "banana" },
   { includes: "walnut", base: "walnuts" },
   { includes: "pecan", base: "pecans" },

@@ -311,3 +311,31 @@ test("parseStructuredGroceryIngredient preserves sodium, fat and herb shopping d
   assert.equal(parseStructuredGroceryIngredient({ item: "coconut milk", quantity: 1, unit: "can" }).canonical.base, "coconut milk");
   assert.equal(parseStructuredGroceryIngredient({ item: "basil", quantity: 1, unit: "cup" }).canonical.base, "basil");
 });
+
+test("products that only mention salt, milk, potato, carrots or berries keep their own names and groups", () => {
+  const line = (item) => {
+    const { base, display } = parseStructuredGroceryIngredient({ item, quantity: 1 }).canonical;
+    return [base, display, determineGroupForKey(base)];
+  };
+  const cheese = "low-moisture mozzarella cheese";
+  assert.deepEqual(line("unsalted almonds"), ["unsalted almonds", "unsalted almonds", "Baking"]);
+  assert.deepEqual(line("unsalted pistachios"), ["pistachios", "pistachios", "Baking"]);
+  assert.deepEqual(line("unsalted pepitas"), ["unsalted pepitas", "unsalted pepitas", "Pantry"]);
+  for (const blend of ["salt-free berbere seasoning", "salt-free zaatar seasoning"]) {
+    assert.deepEqual(line(blend), [blend, blend, "Spices"]);
+  }
+  assert.deepEqual(line("cornstarch or potato starch"), ["cornstarch or potato starch", "cornstarch or potato starch", "Baking"]);
+  assert.deepEqual(line("low-moisture whole-milk mozzarella cheese"), [cheese, "low-moisture whole-milk mozzarella", "Dairy"]);
+  const either = "Oaxaca cheese or low-moisture whole-milk mozzarella";
+  assert.deepEqual(line(either), [either.toLowerCase(), either.toLowerCase(), "Dairy"]);
+  assert.deepEqual(line("frozen corn and carrots"), ["frozen corn and carrots", "frozen corn and carrots", "Vegetables"]);
+  assert.deepEqual(line("baby carrot"), ["baby carrot", "baby carrot", "Vegetables"]);
+  assert.deepEqual(line("freeze-dried strawberries"), ["freeze-dried strawberries", "freeze-dried strawberries", "Baking"]);
+  assert.deepEqual(line("strawberries"), ["strawberries", "strawberries", "Fruit"]);
+  assert.equal(line("no-salt-added corn")[0], "no-salt-added corn");
+  // The plain ingredients still merge.
+  assert.deepEqual(
+    ["fine salt", "table salt", "2 percent milk", "gold potato", "potatoes", "large carrot", "fresh berries"].map((item) => line(item)[0]),
+    ["salt", "salt", "milk", "potato", "potato", "carrot", "berries"]
+  );
+});
