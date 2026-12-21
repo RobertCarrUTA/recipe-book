@@ -184,7 +184,8 @@ export function createAppStore() {
         showSelectedRecipesOnly: false,
       });
     history.pushState(
-      { recipeBook: true, detail: true },
+      // The view beneath, which the recipe address itself does not name.
+      { recipeBook: true, detail: true, view: state.view },
       "",
       new URL(`${appBase}${encodeURIComponent(id)}`, location.origin),
     );
@@ -208,7 +209,7 @@ export function createAppStore() {
     // Cooking gets its own history entry at the same address, so Back (or the
     // Android back gesture) leaves cooking first and returns to what was beneath it.
     history.pushState(
-      { recipeBook: true, cooking: recipe.id, step: 0 },
+      { recipeBook: true, cooking: recipe.id, step: 0, view: state.view },
       "",
       location.href,
     );
@@ -366,6 +367,9 @@ export function createAppStore() {
         },
       });
     const next = route();
+    // Keep the view beneath a recipe, so its opener is still there on closing.
+    if (next.recipeId && history.state?.view)
+      next.view = safeView(history.state.view);
     if (
       next.recipeId &&
       state.loadState === "ready" &&

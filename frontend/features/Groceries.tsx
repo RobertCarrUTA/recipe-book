@@ -118,25 +118,31 @@ export function Groceries() {
       setCopying(false);
     }
   }
-  function checkItem(key: string, next: boolean) {
-    const inputs = Array.from(
+  const visibleChecks = () =>
+    Array.from(
       listRef.current?.querySelectorAll<HTMLInputElement>(".grocery-check") ||
         [],
-    );
+    ).filter((input) => !input.closest("[hidden]"));
+  // The focused row is about to go: keep the keyboard on its neighbor.
+  function leaveRow(key: string, action: () => void) {
+    const inputs = visibleChecks();
     const inputIndex = inputs.findIndex((input) => input.dataset.key === key);
     const nextKey =
       inputs[inputIndex + 1]?.dataset.key ||
       inputs[inputIndex - 1]?.dataset.key;
-    mutate((draft) => setGroceryChecked(draft.runtime, key, next));
-    if (next && ui.hideCheckedGroceryItems)
-      requestAnimationFrame(() => {
-        const nextInput = Array.from(
-          listRef.current?.querySelectorAll<HTMLInputElement>(
-            ".grocery-check",
-          ) || [],
-        ).find((input) => input.dataset.key === nextKey);
-        (nextInput || listRef.current)?.focus({ preventScroll: true });
-      });
+    action();
+    requestAnimationFrame(() => {
+      const nextInput = visibleChecks().find(
+        (input) => input.dataset.key === nextKey,
+      );
+      (nextInput || listRef.current)?.focus({ preventScroll: true });
+    });
+  }
+  function checkItem(key: string, next: boolean) {
+    const check = () =>
+      mutate((draft) => setGroceryChecked(draft.runtime, key, next));
+    if (next && ui.hideCheckedGroceryItems) leaveRow(key, check);
+    else check();
   }
 
   function renderRows(items: typeof entries, groupName: string) {
@@ -213,8 +219,10 @@ export function Groceries() {
                     <button
                       className="icon-button"
                       onClick={() => {
-                        mutate((draft) =>
-                          removeManualGroceryItem(draft.runtime, key),
+                        leaveRow(key, () =>
+                          mutate((draft) =>
+                            removeManualGroceryItem(draft.runtime, key),
+                          ),
                         );
                         notify(`${name} removed.`);
                       }}

@@ -52,12 +52,18 @@ function Quantity({ recipe }: { recipe: Recipe }) {
   const { state, setMultiplier } = useApp();
   const multiplier = state.runtime.recipeMultipliersById[recipe.id] || 1;
   const [draft, setDraft] = useState(String(multiplier));
+  const [shown, setShown] = useState(multiplier);
+  // Another tab changed the quantity: show it, unless one is being typed here.
+  if (shown !== multiplier) {
+    setShown(multiplier);
+    if (draft === String(shown)) setDraft(String(multiplier));
+  }
   const commit = (value: string) => {
     const number = Number(value);
     if (Number.isFinite(number) && number > 0) {
       const normalized =
         Math.round(Math.max(0.25, Math.min(12, number)) * 100) / 100;
-      setMultiplier(recipe, normalized);
+      if (normalized !== multiplier) setMultiplier(recipe, normalized);
       setDraft(String(normalized));
     } else setDraft(String(multiplier));
   };

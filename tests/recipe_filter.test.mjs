@@ -467,3 +467,12 @@ test("search ignores apostrophe styles and reads & as and", () => {
   assert.equal(recipeSearchTextMatches(normalizeForSearch("Spicy Mac and Cheese"), "mac & cheese"), true);
   assert.equal(recipeSearchTextMatches(normalizeForSearch("Frank's RedHot wings"), "franks"), true);
 });
+
+test("search treats punctuation between words as spaces", () => {
+  const text = "2 tbsp butter (softened), 3 cloves garlic; 1.5 lb beef.";
+  for (const query of ["garlic, butter", "garlic; butter", "garlic + butter", "(softened) butter", "“garlic” butter", "beef.", "1.5 lb"]) {
+    assert.equal(recipeSearchTextMatches(text, query), true, query);
+  }
+  assert.equal(recipeSearchTextMatches(text, "garlic, onion"), false);
+  assert.equal(normalizeForSearch(" , "), "");
+});

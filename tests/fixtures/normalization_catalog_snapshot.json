@@ -187,8 +187,8 @@
     {
       "item": "baby carrot",
       "canonical": {
-        "base": "carrot",
-        "display": "carrot"
+        "base": "baby carrot",
+        "display": "baby carrot"
       }
     },
     {
@@ -690,8 +690,8 @@
     {
       "item": "cornstarch or potato starch",
       "canonical": {
-        "base": "potato",
-        "display": "potato"
+        "base": "cornstarch or potato starch",
+        "display": "cornstarch or potato starch"
       }
     },
     {
@@ -1086,8 +1086,8 @@
     {
       "item": "freeze-dried strawberries",
       "canonical": {
-        "base": "berries",
-        "display": "berries"
+        "base": "freeze-dried strawberries",
+        "display": "freeze-dried strawberries"
       }
     },
     {
@@ -1213,8 +1213,8 @@
     {
       "item": "frozen corn and carrots",
       "canonical": {
-        "base": "carrot",
-        "display": "carrot"
+        "base": "frozen corn and carrots",
+        "display": "frozen corn and carrots"
       }
     },
     {
@@ -1707,9 +1707,8 @@
     {
       "item": "low-moisture whole-milk mozzarella cheese",
       "canonical": {
-        "base": "milk",
-        "display": "milk",
-        "notes": []
+        "base": "low-moisture mozzarella cheese",
+        "display": "low-moisture whole-milk mozzarella"
       }
     },
     {
@@ -1990,9 +1989,8 @@
     {
       "item": "oaxaca cheese or low-moisture whole-milk mozzarella",
       "canonical": {
-        "base": "milk",
-        "display": "milk",
-        "notes": []
+        "base": "oaxaca cheese or low-moisture whole-milk mozzarella",
+        "display": "oaxaca cheese or low-moisture whole-milk mozzarella"
       }
     },
     {
@@ -2597,17 +2595,15 @@
     {
       "item": "salt-free berbere seasoning",
       "canonical": {
-        "base": "salt",
-        "display": "salt",
-        "notes": []
+        "base": "salt-free berbere seasoning",
+        "display": "salt-free berbere seasoning"
       }
     },
     {
       "item": "salt-free zaatar seasoning",
       "canonical": {
-        "base": "salt",
-        "display": "salt",
-        "notes": []
+        "base": "salt-free zaatar seasoning",
+        "display": "salt-free zaatar seasoning"
       }
     },
     {
@@ -2928,9 +2924,8 @@
     {
       "item": "unsalted almonds",
       "canonical": {
-        "base": "salt",
-        "display": "salt",
-        "notes": []
+        "base": "unsalted almonds",
+        "display": "unsalted almonds"
       }
     },
     {
@@ -2944,17 +2939,15 @@
     {
       "item": "unsalted pepitas",
       "canonical": {
-        "base": "salt",
-        "display": "salt",
-        "notes": []
+        "base": "unsalted pepitas",
+        "display": "unsalted pepitas"
       }
     },
     {
       "item": "unsalted pistachios",
       "canonical": {
-        "base": "salt",
-        "display": "salt",
-        "notes": []
+        "base": "pistachios",
+        "display": "pistachios"
       }
     },
     {

@@ -306,3 +306,24 @@ it("labels nutrition facts in words", () => {
   );
   expect(labels).toEqual(["Calories", "Saturated Fat"]);
 });
+it("follows a quantity changed in another tab instead of undoing it", async () => {
+  const user = userEvent.setup();
+  mount();
+  await user.click(screen.getByRole("link", { name: "Bean Soup" }));
+  await user.click(screen.getByRole("button", { name: "Add to groceries" }));
+  const quantity = screen.getByRole<HTMLInputElement>("spinbutton");
+  const saved = () =>
+    store.getSnapshot().runtime.recipeMultipliersById["bean-soup"];
+  act(() => store.setMultiplier(recipes[0], 3));
+  expect(quantity.value).toBe("3");
+  await user.click(quantity);
+  await user.tab();
+  expect(saved()).toBe(3);
+  // A quantity being typed here is kept, and committing it still works.
+  await user.clear(quantity);
+  await user.type(quantity, "5");
+  act(() => store.setMultiplier(recipes[0], 2));
+  expect(quantity.value).toBe("5");
+  await user.tab();
+  expect(saved()).toBe(5);
+});
