@@ -133,6 +133,52 @@ describe("Groceries", () => {
     );
     expect(screen.getByRole("heading", { name: "A fresh list" })).toBeTruthy();
   });
+  it("keeps keyboard focus in the list after removing a manual item", async () => {
+    const { user } = setup("grocery", (store) =>
+      store.mutate((draft) => {
+        for (const name of ["apples", "bread", "coffee"])
+          addManualGroceryItem(draft.runtime, name);
+      }),
+    );
+    const remove = (name: string) =>
+      user.click(screen.getByRole("button", { name: `Remove ${name}` }));
+    const focused = (name: string) =>
+      waitFor(() =>
+        expect(document.activeElement).toBe(
+          name
+            ? screen.getByRole("checkbox", { name: `Check ${name}` })
+            : document.querySelector(".kitchen-grocery-list"),
+        ),
+      );
+    await remove("bread");
+    await focused("coffee");
+    await remove("coffee");
+    await focused("apples");
+    await remove("apples");
+    await focused("");
+  });
+  it("skips collapsed groups when moving focus after a removal", async () => {
+    const { user } = setup("grocery", (store) => {
+      store.setUi({
+        groupItems: true,
+        collapsedGroceryGroups: {
+          Vegetables: true,
+          Produce: true,
+          Other: true,
+        },
+      });
+      store.setSelected(recipes[0], true);
+      store.mutate((draft) => {
+        addManualGroceryItem(draft.runtime, "apples");
+      });
+    });
+    await user.click(screen.getByRole("button", { name: "Remove apples" }));
+    await waitFor(() => {
+      const active = document.activeElement;
+      expect(active?.closest(".kitchen-grocery-list")).toBeTruthy();
+      expect(active?.closest("[hidden]")).toBeNull();
+    });
+  });
   it("shows real source amounts and opens the source recipe with source navigation", async () => {
     const { user, store } = setup("grocery", (store) => selectSoup(store, 2));
     expect(screen.getByLabelText("Check onion, 2 each")).toBeTruthy();
